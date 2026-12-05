@@ -259,8 +259,9 @@ textarea {
     transform: translateY(-14px) rotate(-1.2deg);
   }
   to {
+    /* Land on the element's own transform (none on phones) — not a fixed -1.2deg. */
     opacity: 1;
-    transform: rotate(-1.2deg);
+    transform: rotate(var(--sheet-tilt, -0.35deg));
   }
 }
 
@@ -296,6 +297,7 @@ textarea {
 .field {
   min-width: 0;
   max-width: 100%;
+  overflow-x: clip;
 }
 
 .field label {
@@ -310,9 +312,11 @@ textarea {
 .field input,
 .field select,
 .field textarea {
+  display: block;
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   border: 1.5px solid var(--line);
   background: var(--input);
   border-radius: 2px;
@@ -322,32 +326,37 @@ textarea {
 }
 
 /*
- * iOS Safari date controls ignore flex shrink via a large intrinsic min-width.
- * Stack the range, force 100% width, and constrain WebKit's internal edit field.
+ * iOS Safari date controls keep a large intrinsic min-width (worse with hand fonts).
+ * Force them to the sheet content box; never let min-content blow past the paper.
  */
 .field input[type='date'] {
   display: block;
   width: 100%;
-  min-width: 0;
   max-width: 100%;
+  min-width: 0;
   box-sizing: border-box;
-  /* Hand fonts inflate iOS Safari's intrinsic date-control min-width; keep compact. */
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 1rem;
   letter-spacing: 0;
-  /* Slightly tighter padding so the value + spinner fit the scrapbook column. */
-  padding-inline: 0.55rem;
+  padding-inline: 0.5rem;
 }
 
 .field input[type='date']::-webkit-datetime-edit,
-.field input[type='date']::-webkit-datetime-edit-fields-wrapper {
+.field input[type='date']::-webkit-datetime-edit-fields-wrapper,
+.field input[type='date']::-webkit-datetime-edit-text,
+.field input[type='date']::-webkit-datetime-edit-month-field,
+.field input[type='date']::-webkit-datetime-edit-day-field,
+.field input[type='date']::-webkit-datetime-edit-year-field {
   min-width: 0;
   max-width: 100%;
+  padding: 0;
 }
 
 .field input[type='date']::-webkit-calendar-picker-indicator {
   flex-shrink: 0;
-  margin-inline-start: 0.15rem;
+  margin-inline-start: 0.1rem;
+  width: 1rem;
+  padding: 0;
 }
 
 .field input:focus,
@@ -363,6 +372,7 @@ textarea {
   gap: 0.65rem;
   min-width: 0;
   max-width: 100%;
+  overflow-x: clip;
 }
 
 .row > * {
@@ -370,11 +380,13 @@ textarea {
   flex: 1 1 12rem;
   min-width: 0;
   max-width: 100%;
+  overflow-x: clip;
 }
 
 .row > .btn {
   flex: 1 1 8rem;
   min-width: min(100%, 8rem);
+  max-width: 100%;
 }
 
 /* From/To always stack — side-by-side date inputs overflow on real iOS even at ~414px. */
@@ -401,6 +413,7 @@ textarea {
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
+    max-width: 100%;
   }
 }
 
@@ -544,16 +557,69 @@ textarea {
 
 .sheet {
   position: relative;
+  width: 100%;
   border: 1px solid var(--line);
   background: var(--scrap);
   border-radius: 1px;
-  padding: 1.15rem 1.05rem 1.2rem;
+  /* Generous inline padding: controls + CTA stamp-shadow must clear the paper edge. */
+  --sheet-tilt: -0.35deg;
+  padding: 1.2rem 1.35rem 1.55rem;
   box-shadow: 4px 5px 0 var(--shadow);
-  transform: rotate(-1.2deg);
-  animation: tape-drop 640ms ease-out both;
+  transform: rotate(var(--sheet-tilt));
+  /* backwards only: after the drop, resting transform comes from --sheet-tilt (0 on phones). */
+  animation: tape-drop 640ms ease-out backwards;
   min-width: 0;
   max-width: 100%;
-  overflow-x: clip;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Every interactive control in a scrapbook panel stays within the content box. */
+.sheet .field,
+.sheet .row,
+.sheet .mode-toggle,
+.sheet .chip-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sheet input,
+.sheet select,
+.sheet textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.sheet .btn:not(.ghost) {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Full-width CTAs that are direct sheet children — not paired .row buttons. */
+.sheet > .btn:not(.ghost) {
+  width: 100%;
+}
+
+.sheet .mode-toggle button {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/*
+ * Phones: drop the tilt. Even 0.5deg makes full-width controls look like they
+ * pierce the paper edge in screenshots / on Safari. Keep tape + paper chrome.
+ */
+@media (max-width: 480px) {
+  .sheet {
+    --sheet-tilt: 0deg;
+    /* ~24px each side so From/To and CTAs clearly clear the paper edge on ~393 CSS px. */
+    padding-inline: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
 }
 
 .sheet::before,
