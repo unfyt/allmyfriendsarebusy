@@ -696,6 +696,71 @@ textarea {
   backdrop-filter: none;
 }
 
+/* In-room invite strip — code + copy, not a full share sheet. */
+.room-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.65rem 0.85rem;
+  background: color-mix(in srgb, var(--scrap) 88%, var(--chip));
+  border: 1.5px dashed color-mix(in srgb, var(--washi) 45%, var(--line));
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--washi-2) 28%, transparent);
+  transform: rotate(-0.45deg);
+  animation: pop-in 420ms 40ms ease-out both;
+}
+
+.room-invite__code-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.room-invite__label {
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  line-height: 1;
+}
+
+.room-invite__code {
+  font-family: var(--font-hand);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: lowercase;
+  color: var(--washi);
+  line-height: 1.15;
+  user-select: all;
+}
+
+.room-invite__hint {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.room-invite__copy {
+  flex: 0 0 auto;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.98rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .room-invite {
+    flex-wrap: wrap;
+  }
+
+  .room-invite__copy {
+    width: 100%;
+  }
+}
+
 .header-bar__main {
   min-width: 0;
 }

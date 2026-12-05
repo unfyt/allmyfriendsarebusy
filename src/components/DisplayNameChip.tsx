@@ -9,7 +9,7 @@ export function DisplayNameChip() {
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'amfab.displayName') setName(e.newValue?.trim() ?? '')
+      if (e.key === 'amfab.displayName') setName(normalizeDisplayName(e.newValue ?? ''))
     }
     const onLocal = () => setName(loadDisplayName())
     window.addEventListener('storage', onStorage)

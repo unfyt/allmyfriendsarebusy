@@ -46,9 +46,12 @@ export function EventPage() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
   const [lockWindow, setLockWindow] = useState<{ start: number; end: number } | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
+  const [announceCopied, setAnnounceCopied] = useState(false)
   const [view, setView] = useState<'mine' | 'group'>('mine')
   const saveTimer = useRef<number | null>(null)
+  const linkCopiedTimer = useRef<number | null>(null)
+  const announceCopiedTimer = useRef<number | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -149,11 +152,22 @@ export function EventPage() {
     [snap],
   )
 
+  function flashLinkCopied() {
+    setLinkCopied(true)
+    if (linkCopiedTimer.current) window.clearTimeout(linkCopiedTimer.current)
+    linkCopiedTimer.current = window.setTimeout(() => setLinkCopied(false), 1600)
+  }
+
+  function flashAnnounceCopied() {
+    setAnnounceCopied(true)
+    if (announceCopiedTimer.current) window.clearTimeout(announceCopiedTimer.current)
+    announceCopiedTimer.current = window.setTimeout(() => setAnnounceCopied(false), 1600)
+  }
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(shareUrl)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
+      flashLinkCopied()
     } catch {
       setError('Could not copy — select the link manually')
     }
@@ -202,7 +216,7 @@ export function EventPage() {
       try {
         const updated = await store.upsertAvailability({
           eventId,
-          displayName: name,
+          displayName: normalizeDisplayName(name),
           passphrase: passphrase || undefined,
           freeBits: bitsToBase64url(nextBits),
         })
@@ -303,18 +317,26 @@ export function EventPage() {
         </div>
       ) : null}
 
+      {phase === 'name' || phase === 'paint' ? (
+        <RoomInviteBar
+          shortCode={event.shortCode}
+          linkCopied={linkCopied}
+          onCopyLink={() => void copyLink()}
+        />
+      ) : null}
+
       {phase === 'share' ? (
         <div className="sheet stack">
           <h2>Share the link</h2>
           <p className="muted">Drop it in the group chat. That&apos;s the whole invite.</p>
           <input readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
-          {snap.event.shortCode ? (
+          {event.shortCode ? (
             <div className="field">
               <label htmlFor="shortCode">Or join code</label>
               <input
                 id="shortCode"
                 readOnly
-                value={snap.event.shortCode}
+                value={event.shortCode}
                 onFocus={(e) => e.currentTarget.select()}
               />
               <p className="muted">Friends can type this on the home screen.</p>
@@ -322,7 +344,7 @@ export function EventPage() {
           ) : null}
           <div className="row">
             <button type="button" className="btn" onClick={() => void copyLink()}>
-              {copied ? 'Copied' : 'Copy link'}
+              {linkCopied ? 'Copied' : 'Copy link'}
             </button>
             <button type="button" className="btn secondary" onClick={() => void nativeShare()}>
               Share…
@@ -506,11 +528,10 @@ export function EventPage() {
                     if (!lockWindow) return
                     const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
                     void navigator.clipboard.writeText(text)
-                    setCopied(true)
-                    window.setTimeout(() => setCopied(false), 1600)
+                    flashAnnounceCopied()
                   }}
                 >
-                  {copied ? 'Copied text' : 'Copy announcement'}
+                  {announceCopied ? 'Copied text' : 'Copy announcement'}
                 </button>
               </div>
             </div>
@@ -532,16 +553,44 @@ export function EventPage() {
                 onClick={() => {
                   const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
                   void navigator.clipboard.writeText(text)
-                  setCopied(true)
-                  window.setTimeout(() => setCopied(false), 1600)
+                  flashAnnounceCopied()
                 }}
               >
-                {copied ? 'Copied' : 'Copy announcement'}
+                {announceCopied ? 'Copied' : 'Copy announcement'}
               </button>
             </div>
           ) : null}
         </>
       ) : null}
+    </div>
+  )
+}
+
+function RoomInviteBar({
+  shortCode,
+  linkCopied,
+  onCopyLink,
+}: {
+  shortCode?: string | null
+  linkCopied: boolean
+  onCopyLink: () => void
+}) {
+  const code = shortCode?.trim()
+  return (
+    <div className="room-invite" role="region" aria-label="Share this hang">
+      {code ? (
+        <div className="room-invite__code-block">
+          <span className="room-invite__label">Room code</span>
+          <span className="room-invite__code" aria-label={`Join code ${code}`}>
+            {code}
+          </span>
+        </div>
+      ) : (
+        <p className="room-invite__hint muted">Share the link so friends can paint.</p>
+      )}
+      <button type="button" className="btn secondary room-invite__copy" onClick={onCopyLink}>
+        {linkCopied ? 'Copied' : 'Copy link'}
+      </button>
     </div>
   )
 }

@@ -86,7 +86,7 @@ async function hashPassphrase(passphrase: string): Promise<string> {
 }
 
 function normalizeName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').slice(0, 40)
+  return name.trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 40)
 }
 
 async function allocateShortCode(db: D1Database): Promise<string> {

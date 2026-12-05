@@ -39,6 +39,7 @@ export async function hashPassphrase(passphrase: string): Promise<string> {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
+/** Trim, collapse spaces, lowercase, max 40 — used before match/storage. */
 export function normalizeDisplayName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').slice(0, 40)
+  return name.trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 40)
 }
