@@ -1,0 +1,500 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { store } from '../api/client'
+import { BestTimes } from '../components/BestTimes'
+import { HeatmapGrid } from '../components/HeatmapGrid'
+import { PaintGrid } from '../components/PaintGrid'
+import { rankBestWindows, whoIsFree } from '../domain/bestWindows'
+import { announcementText, buildIcs, downloadIcs } from '../domain/ics'
+import { normalizeDisplayName } from '../domain/ids'
+import {
+  bitsFromBase64url,
+  bitsToBase64url,
+  emptyBitset,
+  formatShortDate,
+  formatSlotRangeLabel,
+  slotsPerDay,
+  splitSlotIndex,
+  totalSlots,
+} from '../domain/slots'
+import type { EventSnapshot } from '../domain/types'
+
+type Phase = 'loading' | 'share' | 'name' | 'paint' | 'error'
+
+const IDENTITY_KEY = 'amfab.identity.'
+
+export function EventPage() {
+  const { eventId = '' } = useParams()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const fresh = params.get('fresh') === '1'
+
+  const [snap, setSnap] = useState<EventSnapshot | null>(null)
+  const [phase, setPhase] = useState<Phase>('loading')
+  const [error, setError] = useState('')
+  const [name, setName] = useState('')
+  const [passphrase, setPassphrase] = useState('')
+  const [dayIndex, setDayIndex] = useState(0)
+  const [bits, setBits] = useState<Uint8Array>(() => emptyBitset(0))
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
+  const [lockWindow, setLockWindow] = useState<{ start: number; end: number } | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [view, setView] = useState<'mine' | 'group'>('mine')
+  const saveTimer = useRef<number | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const next = await store.getEvent(eventId)
+      if (!next) {
+        setError('Event not found')
+        setPhase('error')
+        return
+      }
+      setSnap(next)
+      if (next.event.lockedSlotIndex != null) {
+        const preferred = next.event.preferredWindowSlots ?? Math.round(120 / next.event.slotMinutes)
+        setLockWindow({
+          start: next.event.lockedSlotIndex,
+          end: next.event.lockedSlotIndex + preferred,
+        })
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load')
+      setPhase('error')
+    }
+  }, [eventId])
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      await load()
+      if (cancelled) return
+      const saved = localStorage.getItem(IDENTITY_KEY + eventId)
+      if (fresh) {
+        setPhase('share')
+      } else if (saved) {
+        try {
+          const parsed = JSON.parse(saved) as { name: string; passphrase?: string }
+          setName(parsed.name)
+          setPassphrase(parsed.passphrase ?? '')
+          setPhase('paint')
+        } catch {
+          setPhase('name')
+        }
+      } else {
+        setPhase('name')
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [eventId, fresh, load])
+
+  // Poll while visible
+  useEffect(() => {
+    if (phase === 'loading' || phase === 'error') return
+    const tick = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    const id = window.setInterval(tick, 7000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [phase, load])
+
+  // Hydrate personal bits when entering paint
+  useEffect(() => {
+    if (!snap || phase !== 'paint' || !name) return
+    const n = totalSlots(snap.event)
+    const mine = snap.respondents.find(
+      (r) => r.displayName.localeCompare(name, undefined, { sensitivity: 'accent' }) === 0,
+    )
+    setBits(mine ? bitsFromBase64url(mine.freeBits, Math.ceil(n / 8)) : emptyBitset(n))
+  }, [snap?.event.id, phase, name]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shareUrl = useMemo(() => {
+    const url = new URL(window.location.href)
+    url.search = ''
+    url.hash = ''
+    return url.toString()
+  }, [eventId])
+
+  const best = useMemo(
+    () => (snap ? rankBestWindows(snap.event, snap.respondents, 3) : []),
+    [snap],
+  )
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      setError('Could not copy — select the link manually')
+    }
+  }
+
+  async function nativeShare() {
+    if (!navigator.share) return copyLink()
+    try {
+      await navigator.share({
+        title: snap?.event.title ?? 'allmyfriendsarebusy',
+        text: `When are you free for ${snap?.event.title}?`,
+        url: shareUrl,
+      })
+    } catch {
+      /* user cancelled */
+    }
+  }
+
+  function onNameSubmit(e: FormEvent) {
+    e.preventDefault()
+    const cleaned = normalizeDisplayName(name)
+    if (!cleaned) {
+      setError('Name yourself so friends know who painted.')
+      return
+    }
+    if (snap?.event.requiresPassphrase && !passphrase.trim()) {
+      setError('This event needs a passphrase.')
+      return
+    }
+    localStorage.setItem(
+      IDENTITY_KEY + eventId,
+      JSON.stringify({ name: cleaned, passphrase: passphrase.trim() || undefined }),
+    )
+    setName(cleaned)
+    setError('')
+    setPhase('paint')
+  }
+
+  function scheduleSave(nextBits: Uint8Array) {
+    setBits(nextBits)
+    setSaveState('saving')
+    if (saveTimer.current) window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(async () => {
+      try {
+        const updated = await store.upsertAvailability({
+          eventId,
+          displayName: name,
+          passphrase: passphrase || undefined,
+          freeBits: bitsToBase64url(nextBits),
+        })
+        setSnap(updated)
+        setSaveState('saved')
+      } catch (err) {
+        setSaveState('error')
+        setError(err instanceof Error ? err.message : 'Save failed')
+      }
+    }, 450)
+  }
+
+  async function lockSelected() {
+    if (!snap || selectedSlot == null) return
+    const preferred = snap.event.preferredWindowSlots ?? Math.round(120 / snap.event.slotMinutes)
+    const perDay = slotsPerDay(snap.event)
+    const { dayIndex: d, slotInDay } = splitSlotIndex(selectedSlot, perDay)
+    const dayEnd = (d + 1) * perDay
+    const end = Math.min(selectedSlot + preferred, dayEnd)
+    try {
+      const updated = await store.lockEvent({ eventId, slotIndex: selectedSlot })
+      setSnap(updated)
+      setLockWindow({ start: selectedSlot, end })
+      void slotInDay
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Lock failed')
+    }
+  }
+
+  function lockWindowPick(start: number, end: number) {
+    setSelectedSlot(start)
+    setLockWindow({ start, end })
+    const perDay = snap ? slotsPerDay(snap.event) : 1
+    setDayIndex(splitSlotIndex(start, perDay).dayIndex)
+  }
+
+  async function confirmLock() {
+    if (!snap || !lockWindow) return
+    try {
+      const updated = await store.lockEvent({ eventId, slotIndex: lockWindow.start })
+      setSnap(updated)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Lock failed')
+    }
+  }
+
+  if (phase === 'loading') {
+    return (
+      <div className="stack">
+        <p className="muted">Loading hang…</p>
+      </div>
+    )
+  }
+
+  if (phase === 'error' || !snap) {
+    return (
+      <div className="stack">
+        <p className="error">{error || 'Missing event'}</p>
+        <Link to="/">Create a new one</Link>
+      </div>
+    )
+  }
+
+  const { event, respondents } = snap
+  const locked = event.lockedSlotIndex != null
+  const waitingNames = respondents.map((r) => r.displayName)
+
+  return (
+    <div className="stack">
+      <div className="header-bar">
+        <div>
+          <Link to="/" className="brand" style={{ fontSize: '1.25rem' }}>
+            allmyfriendsarebusy
+          </Link>
+          <div className="muted">{event.title}</div>
+        </div>
+        <div className="tz-pill" title="Event timezone">
+          {phase === 'paint' ? (
+            <>
+              <span className={`status-dot ${saveState === 'saving' ? 'saving' : saveState === 'error' ? 'error' : ''}`} />
+              {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Save error' : 'Saved'}
+              {' · '}
+            </>
+          ) : null}
+          {event.timezone}
+        </div>
+      </div>
+
+      {locked && lockWindow ? (
+        <div className="banner">
+          Scheduled · {formatSlotRangeLabel(event, lockWindow.start, lockWindow.end)}
+        </div>
+      ) : null}
+
+      {phase === 'share' ? (
+        <div className="sheet stack">
+          <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 550 }}>Share the link</h2>
+          <p className="muted">Drop it in the group chat. That&apos;s the whole invite.</p>
+          <input readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
+          <div className="row">
+            <button type="button" className="btn" onClick={() => void copyLink()}>
+              {copied ? 'Copied' : 'Copy link'}
+            </button>
+            <button type="button" className="btn secondary" onClick={() => void nativeShare()}>
+              Share…
+            </button>
+          </div>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => {
+              navigate(`/e/${eventId}`, { replace: true })
+              setPhase('name')
+            }}
+          >
+            Continue to paint →
+          </button>
+        </div>
+      ) : null}
+
+      {phase === 'name' ? (
+        <form className="sheet stack" onSubmit={onNameSubmit}>
+          <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 550 }}>Name yourself</h2>
+          <p className="muted">No accounts — just a display name for this hang.</p>
+          <div className="field">
+            <label htmlFor="displayName">Display name</label>
+            <input
+              id="displayName"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Maya"
+              autoComplete="nickname"
+              autoFocus
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="pass">
+              Passphrase {event.requiresPassphrase ? '(required)' : '(optional)'}
+            </label>
+            <input
+              id="pass"
+              type="password"
+              value={passphrase}
+              onChange={(e) => setPassphrase(e.target.value)}
+              autoComplete="current-password"
+            />
+          </div>
+          {error ? <p className="error">{error}</p> : null}
+          <button className="btn" type="submit">
+            Start painting
+          </button>
+        </form>
+      ) : null}
+
+      {phase === 'paint' ? (
+        <>
+          {respondents.length === 0 ? (
+            <p className="muted">Waiting on the first friend to paint…</p>
+          ) : (
+            <p className="muted">
+              {waitingNames.length === 1
+                ? `${waitingNames[0]} painted`
+                : `${waitingNames.slice(0, -1).join(', ')} & ${waitingNames.at(-1)} painted`}
+            </p>
+          )}
+
+          <BestTimes windows={best} onPick={lockWindowPick} activeStart={lockWindow?.start} />
+
+          <div className="chip-row">
+            <button type="button" className={`chip${view === 'mine' ? ' active' : ''}`} onClick={() => setView('mine')}>
+              My free times
+            </button>
+            <button type="button" className={`chip${view === 'group' ? ' active' : ''}`} onClick={() => setView('group')}>
+              Group heatmap
+            </button>
+          </div>
+
+          <div className="date-pills" role="tablist" aria-label="Days">
+            {event.dates.map((d, i) => (
+              <button
+                key={d}
+                type="button"
+                role="tab"
+                aria-selected={dayIndex === i}
+                className={`chip${dayIndex === i ? ' active' : ''}`}
+                onClick={() => setDayIndex(i)}
+              >
+                {formatShortDate(d)}
+              </button>
+            ))}
+          </div>
+
+          {view === 'mine' ? (
+            <PaintGrid
+              event={event}
+              dayIndex={dayIndex}
+              bits={bits}
+              onChange={scheduleSave}
+              readOnly={locked}
+            />
+          ) : (
+            <HeatmapGrid
+              event={event}
+              dayIndex={dayIndex}
+              respondents={respondents}
+              selectedSlot={selectedSlot}
+              onSelectSlot={(idx) => {
+                setSelectedSlot(idx)
+                const preferred = event.preferredWindowSlots ?? Math.round(120 / event.slotMinutes)
+                const perDay = slotsPerDay(event)
+                const { dayIndex: d } = splitSlotIndex(idx, perDay)
+                const dayEnd = (d + 1) * perDay
+                setLockWindow({ start: idx, end: Math.min(idx + preferred, dayEnd) })
+              }}
+            />
+          )}
+
+          {selectedSlot != null && view === 'group' ? (
+            <SlotDetail
+              event={event}
+              respondents={respondents}
+              slotIndex={selectedSlot}
+            />
+          ) : null}
+
+          {error ? <p className="error">{error}</p> : null}
+
+          {!locked ? (
+            <div className="sheet stack">
+              <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 550 }}>Lock a time</h3>
+              <p className="muted">
+                {lockWindow
+                  ? formatSlotRangeLabel(event, lockWindow.start, lockWindow.end)
+                  : 'Pick a best-time chip or a heatmap cell.'}
+              </p>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={!lockWindow && selectedSlot == null}
+                  onClick={() => {
+                    if (lockWindow) void confirmLock()
+                    else void lockSelected()
+                  }}
+                >
+                  Lock it
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  disabled={!lockWindow}
+                  onClick={() => {
+                    if (!lockWindow) return
+                    const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
+                    void navigator.clipboard.writeText(text)
+                    setCopied(true)
+                    window.setTimeout(() => setCopied(false), 1600)
+                  }}
+                >
+                  {copied ? 'Copied text' : 'Copy announcement'}
+                </button>
+              </div>
+            </div>
+          ) : lockWindow ? (
+            <div className="sheet stack">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const ics = buildIcs(event, lockWindow.start, lockWindow.end)
+                  downloadIcs(`${event.title.replace(/\s+/g, '-').toLowerCase()}.ics`, ics)
+                }}
+              >
+                Download .ics
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => {
+                  const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
+                  void navigator.clipboard.writeText(text)
+                  setCopied(true)
+                  window.setTimeout(() => setCopied(false), 1600)
+                }}
+              >
+                {copied ? 'Copied' : 'Copy announcement'}
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+function SlotDetail({
+  event,
+  respondents,
+  slotIndex,
+}: {
+  event: EventSnapshot['event']
+  respondents: EventSnapshot['respondents']
+  slotIndex: number
+}) {
+  const { free, busy } = whoIsFree(event, respondents, slotIndex)
+  return (
+    <div className="sheet">
+      <div className="muted" style={{ marginBottom: '0.35rem' }}>
+        {formatSlotRangeLabel(event, slotIndex, slotIndex + 1)}
+      </div>
+      <div>
+        <strong>Free:</strong> {free.join(', ') || '—'}
+      </div>
+      <div>
+        <strong>Busy:</strong> {busy.join(', ') || '—'}
+      </div>
+    </div>
+  )
+}
