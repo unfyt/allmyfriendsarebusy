@@ -54,7 +54,6 @@ body,
 
 body {
   background:
-    radial-gradient(ellipse 70% 40% at 10% 0%, color-mix(in srgb, var(--washi) 28%, transparent), transparent 55%),
     radial-gradient(ellipse 50% 35% at 100% 10%, color-mix(in srgb, var(--washi-2) 18%, transparent), transparent 50%),
     repeating-linear-gradient(90deg, transparent, transparent 39px, var(--line) 40px),
     linear-gradient(180deg, var(--paper-top) 0%, var(--paper) 45%, var(--paper-deep) 100%);
@@ -686,23 +685,26 @@ textarea {
 }
 
 .header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
   margin-bottom: 0.85rem;
-  position: sticky;
-  top: 0;
-  z-index: 5;
+  /* Not sticky — keeps brand on the paper without a frosted header sheet. */
+  position: relative;
+  z-index: 1;
+  /* Reserve the top-right name chip so title/timezone never sit under it. */
   padding: 0.55rem 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--paper-top) 92%, transparent), transparent);
-  backdrop-filter: blur(4px);
+  padding-right: min(7.5rem, 38%);
+  background: none;
+  backdrop-filter: none;
+}
+
+.header-bar__main {
+  min-width: 0;
 }
 
 .header-bar .brand {
   font-size: clamp(1.35rem, 5vw, 1.7rem);
   transform: rotate(-0.8deg);
   animation: none;
+  display: inline-block;
 }
 
 .status-dot {
@@ -951,8 +953,11 @@ textarea {
 }
 
 .tz-pill {
+  margin-top: 0.2rem;
   font-size: 0.82rem;
   color: var(--ink-soft);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .error {

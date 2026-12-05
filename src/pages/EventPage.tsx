@@ -279,21 +279,21 @@ export function EventPage() {
   return (
     <div className="stack">
       <div className="header-bar">
-        <div>
+        <div className="header-bar__main">
           <Link to="/" className="brand" style={{ fontSize: '1.35rem' }}>
             allmyfriendsarebusy
           </Link>
           <div className="muted">{event.title}</div>
-        </div>
-        <div className="tz-pill" title="Event timezone">
-          {phase === 'paint' ? (
-            <>
-              <span className={`status-dot ${saveState === 'saving' ? 'saving' : saveState === 'error' ? 'error' : ''}`} />
-              {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Save error' : 'Saved'}
-              {' · '}
-            </>
-          ) : null}
-          {event.timezone}
+          <div className="tz-pill" title="Event timezone">
+            {phase === 'paint' ? (
+              <>
+                <span className={`status-dot ${saveState === 'saving' ? 'saving' : saveState === 'error' ? 'error' : ''}`} />
+                {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Save error' : 'Saved'}
+                {' · '}
+              </>
+            ) : null}
+            {event.timezone}
+          </div>
         </div>
       </div>
 
