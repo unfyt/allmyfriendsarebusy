@@ -196,19 +196,19 @@ export function HomeCreate() {
           <div className="mode-toggle" role="group" aria-label="Availability mode">
             <button
               type="button"
-              className={mode === 'hours' ? 'active' : ''}
-              aria-pressed={mode === 'hours'}
-              onClick={() => setAvailabilityMode('hours')}
-            >
-              Hours
-            </button>
-            <button
-              type="button"
               className={mode === 'days' ? 'active' : ''}
               aria-pressed={mode === 'days'}
               onClick={() => setAvailabilityMode('days')}
             >
               Days
+            </button>
+            <button
+              type="button"
+              className={mode === 'hours' ? 'active' : ''}
+              aria-pressed={mode === 'hours'}
+              onClick={() => setAvailabilityMode('hours')}
+            >
+              Hours
             </button>
             <p className="hint">
               {mode === 'days'
@@ -218,7 +218,7 @@ export function HomeCreate() {
           </div>
         </div>
 
-        <div className="row">
+        <div className="row date-range">
           <div className="field">
             <label htmlFor="startDate">From</label>
             <input id="startDate" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />

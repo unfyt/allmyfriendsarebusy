@@ -321,10 +321,33 @@ textarea {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--chip) 55%, transparent);
 }
 
-/* iOS Safari date controls have a stubborn intrinsic min-width; keep them panel-bound. */
+/*
+ * iOS Safari date controls ignore flex shrink via a large intrinsic min-width.
+ * Stack the range, force 100% width, and constrain WebKit's internal edit field.
+ */
 .field input[type='date'] {
+  display: block;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
+  /* Hand fonts inflate iOS Safari's intrinsic date-control min-width; keep compact. */
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0;
+  /* Slightly tighter padding so the value + spinner fit the scrapbook column. */
+  padding-inline: 0.55rem;
+}
+
+.field input[type='date']::-webkit-datetime-edit,
+.field input[type='date']::-webkit-datetime-edit-fields-wrapper {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.field input[type='date']::-webkit-calendar-picker-indicator {
+  flex-shrink: 0;
+  margin-inline-start: 0.15rem;
 }
 
 .field input:focus,
@@ -343,7 +366,7 @@ textarea {
 }
 
 .row > * {
-  /* Basis high enough that iOS date controls wrap/stack before overflowing the sheet. */
+  /* Basis high enough that paired controls wrap/stack before overflowing the sheet. */
   flex: 1 1 12rem;
   min-width: 0;
   max-width: 100%;
@@ -354,7 +377,20 @@ textarea {
   min-width: min(100%, 8rem);
 }
 
-/* Thin phones: stack From/To and other paired controls instead of squeezing. */
+/* From/To always stack — side-by-side date inputs overflow on real iOS even at ~414px. */
+.row.date-range {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+.row.date-range > .field {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Thin phones: stack other paired controls instead of squeezing. */
 @media (max-width: 430px) {
   .row {
     flex-direction: column;
@@ -517,6 +553,7 @@ textarea {
   animation: tape-drop 640ms ease-out both;
   min-width: 0;
   max-width: 100%;
+  overflow-x: clip;
 }
 
 .sheet::before,
