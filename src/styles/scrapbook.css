@@ -77,7 +77,8 @@ textarea {
   max-width: 100%;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: 2.65rem 1rem 3rem;
+  /* Keep brand + join/create near the top; name chip sits in the top-right of this pad. */
+  padding: 1.05rem 1rem 3rem;
   position: relative;
   overflow-x: clip;
 }
