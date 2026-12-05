@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { store, usingMockStore } from '../api/client'
 import { isShortCode, normalizeShortCode } from '../domain/ids'
 import { resetDocumentMeta } from '../domain/meta'
+import { loadRecentHangs, type RecentHang } from '../domain/recentHangs'
 import type { AvailabilityMode, SlotMinutes } from '../domain/types'
 
 function todayISO(): string {
@@ -47,6 +48,8 @@ export function HomeCreate() {
   const [joinCode, setJoinCode] = useState('')
   const [joinBusy, setJoinBusy] = useState(false)
   const [joinError, setJoinError] = useState('')
+  const [recent] = useState<RecentHang[]>(() => loadRecentHangs())
+  const [recentOpen, setRecentOpen] = useState(false)
 
   const dates = enumerateDates(startDate, endDate)
 
@@ -148,6 +151,31 @@ export function HomeCreate() {
         <button className="btn secondary" type="submit" disabled={joinBusy}>
           {joinBusy ? 'Looking…' : 'Join hang'}
         </button>
+
+        {recent.length > 0 ? (
+          <div className="recent-hangs">
+            <button
+              type="button"
+              className="recent-hangs__toggle"
+              aria-expanded={recentOpen}
+              onClick={() => setRecentOpen((v) => !v)}
+            >
+              Recent {recentOpen ? '▴' : '▾'}
+            </button>
+            {recentOpen ? (
+              <ul className="recent-hangs__list" aria-label="Recent hangs">
+                {recent.map((hang) => (
+                  <li key={hang.id}>
+                    <Link className="recent-hangs__link" to={`/e/${hang.id}`}>
+                      <span className="recent-hangs__code">{hang.code ?? hang.id.slice(0, 6)}</span>
+                      <span className="recent-hangs__title">{hang.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </form>
 
       <form className="stack sheet" onSubmit={onSubmit}>
