@@ -1,19 +1,32 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { MockupsGallery } from './mockups/MockupsGallery'
+import { MockScreenRoute } from './mockups/MockScreen'
 import { EventPage } from './pages/EventPage'
 import { HomeCreate } from './pages/HomeCreate'
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined
 
+function Shell() {
+  const { pathname } = useLocation()
+  const isMockup = pathname.startsWith('/mockups')
+
+  return (
+    <div className={isMockup ? undefined : 'app-shell'}>
+      <Routes>
+        <Route path="/" element={<HomeCreate />} />
+        <Route path="/e/:eventId" element={<EventPage />} />
+        <Route path="/mockups" element={<MockupsGallery />} />
+        <Route path="/mockups/:variant/:screen" element={<MockScreenRoute />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter basename={basename}>
-      <div className="app-shell">
-        <Routes>
-          <Route path="/" element={<HomeCreate />} />
-          <Route path="/e/:eventId" element={<EventPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </div>
+      <Shell />
     </BrowserRouter>
   )
 }

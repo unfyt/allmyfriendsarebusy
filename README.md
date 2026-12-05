@@ -13,6 +13,8 @@ npm run dev
 
 Open the printed local URL. The SPA uses an in-browser **mock store** (`localStorage`) when `VITE_API_BASE` is unset, so Create → Share → Name → Paint → Heatmap → Lock works offline.
 
+Scrapbook / chalk **UI mockup gallery** (does not replace the live theme): `/mockups` — three variants × Create / Paint / Heatmap.
+
 ```bash
 npm run build    # typecheck + production bundle
 npm run preview  # serve dist locally

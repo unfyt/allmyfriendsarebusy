@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { store, usingMockStore } from '../api/client'
 import type { SlotMinutes } from '../domain/types'
 
@@ -178,6 +178,9 @@ export function HomeCreate() {
         {usingMockStore ? (
           <p className="muted">Local mock store — no Cloudflare needed for this demo.</p>
         ) : null}
+        <p className="muted">
+          <Link to="/mockups">Browse scrapbook / chalk UI mockups →</Link>
+        </p>
       </form>
     </div>
   )
