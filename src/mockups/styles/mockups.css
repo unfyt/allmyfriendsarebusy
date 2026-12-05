@@ -61,6 +61,24 @@
   .mock-gallery__grid {
     grid-template-columns: repeat(3, 1fr);
   }
+
+  .mock-gallery__grid--colors {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 980px) {
+  .mock-gallery__grid--colors {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.mock-gallery__section {
+  font-family: 'Amatic SC', cursive;
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-weight: 700;
+  margin: 2.25rem 0 0;
+  transform: rotate(-0.6deg);
 }
 
 .mock-gallery__card {
@@ -88,6 +106,14 @@
 .mock-gallery__card:nth-child(3) {
   --tilt: -0.6deg;
   animation-delay: 220ms;
+}
+.mock-gallery__card:nth-child(4) {
+  --tilt: 0.9deg;
+  animation-delay: 280ms;
+}
+.mock-gallery__card:nth-child(5) {
+  --tilt: -1deg;
+  animation-delay: 340ms;
 }
 
 .mock-gallery__card:hover {
@@ -592,30 +618,193 @@
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
 }
 
-/* ========== VARIANT B — Paper scrapbook ========== */
-.variant-b {
+/* ========== VARIANT B (+ B1–B5 palettes) — Paper scrapbook ========== */
+.variant-b,
+.variant-b1,
+.variant-b2,
+.variant-b3,
+.variant-b4,
+.variant-b5 {
   --b-paper: #e2e6eb;
+  --b-paper-deep: #d5dce0;
+  --b-paper-top: #d9dee4;
   --b-scrap: #f4f1ea;
   --b-ink: #243038;
   --b-ink-soft: #4a5a64;
   --b-washi: #5b8f9a;
   --b-washi-2: #c47a8a;
   --b-mark: #2a6b5e;
+  --b-cta-fg: #f4f1ea;
+  --b-chip: #ffffff;
+  --b-frame: #fffef9;
+  --b-wash-a: color-mix(in srgb, var(--b-washi) 28%, transparent);
+  --b-wash-b: color-mix(in srgb, var(--b-washi-2) 18%, transparent);
+  --b-line: color-mix(in srgb, var(--b-ink) 14%, transparent);
+  --b-shadow: color-mix(in srgb, var(--b-ink) 8%, transparent);
+  --b-input: color-mix(in srgb, var(--b-chip) 55%, transparent);
+  --b-tape: color-mix(in srgb, var(--b-washi) 45%, transparent);
+  --b-cell: color-mix(in srgb, var(--b-paper) 65%, transparent);
+  --b-free: color-mix(in srgb, var(--b-mark) 72%, transparent);
+  --b-heat-1: color-mix(in srgb, var(--b-washi) 20%, transparent);
+  --b-heat-2: color-mix(in srgb, var(--b-washi) 38%, transparent);
+  --b-heat-3: color-mix(in srgb, var(--b-mark) 50%, transparent);
+  --b-heat-4: color-mix(in srgb, var(--b-mark) 72%, transparent);
+  --b-heat-5: color-mix(in srgb, var(--b-ink) 88%, transparent);
+  --b-heat-fg: #ffffff;
+  --b-heat-fg-hi: var(--b-cta-fg);
+  --b-best-shadow: color-mix(in srgb, var(--b-washi-2) 35%, transparent);
+  --b-polaroid: #ffffff;
+  --b-polaroid-a: #9eb8c0;
+  --b-polaroid-b: #6a8f88;
+  --b-washi-blend: multiply;
   color: var(--b-ink);
   font-family: 'Patrick Hand', 'Caveat', cursive;
   background:
-    radial-gradient(ellipse 70% 40% at 10% 0%, rgba(91, 143, 154, 0.18), transparent 55%),
-    radial-gradient(ellipse 50% 35% at 100% 10%, rgba(196, 122, 138, 0.12), transparent 50%),
-    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(36, 48, 56, 0.03) 40px),
-    linear-gradient(180deg, #d9dee4 0%, var(--b-paper) 45%, #d5dce0 100%);
+    radial-gradient(ellipse 70% 40% at 10% 0%, var(--b-wash-a), transparent 55%),
+    radial-gradient(ellipse 50% 35% at 100% 10%, var(--b-wash-b), transparent 50%),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, var(--b-line) 40px),
+    linear-gradient(180deg, var(--b-paper-top) 0%, var(--b-paper) 45%, var(--b-paper-deep) 100%);
+}
+
+/* B1 — Holiday cranberry + evergreen on kraft */
+.variant-b1 {
+  --b-paper: #c9a878;
+  --b-paper-deep: #b89462;
+  --b-paper-top: #d4b48a;
+  --b-scrap: #e8d5b0;
+  --b-ink: #1a3a2e;
+  --b-ink-soft: #3d5648;
+  --b-washi: #a8243a;
+  --b-washi-2: #2d5c3f;
+  --b-mark: #1f4a38;
+  --b-cta-fg: #f5ead8;
+  --b-chip: #f3e6cc;
+  --b-frame: #f0e2c4;
+  --b-polaroid: #f3e6cc;
+  --b-polaroid-a: #c47a6a;
+  --b-polaroid-b: #3d6b52;
+  --b-heat-fg: #f5ead8;
+  --b-heat-fg-hi: #f5ead8;
+}
+
+/* B2 — Cobalt + lemon washi on cool paper */
+.variant-b2 {
+  --b-paper: #d5dce8;
+  --b-paper-deep: #c5cfde;
+  --b-paper-top: #e0e6f0;
+  --b-scrap: #eef2f9;
+  --b-ink: #152a56;
+  --b-ink-soft: #3d4f72;
+  --b-washi: #2157b8;
+  --b-washi-2: #e6c22e;
+  --b-mark: #1c4a9c;
+  --b-cta-fg: #f4f6fb;
+  --b-chip: #ffffff;
+  --b-frame: #f7f9fd;
+  --b-polaroid: #ffffff;
+  --b-polaroid-a: #7a9fd4;
+  --b-polaroid-b: #e6c22e;
+  --b-heat-fg: #ffffff;
+  --b-heat-fg-hi: #f4f6fb;
+}
+
+/* B3 — Coral stamp + slate ink */
+.variant-b3 {
+  --b-paper: #e0ddd9;
+  --b-paper-deep: #d0ccc7;
+  --b-paper-top: #ebe8e4;
+  --b-scrap: #f1eeea;
+  --b-ink: #2a323c;
+  --b-ink-soft: #54606c;
+  --b-washi: #e35d4f;
+  --b-washi-2: #6a7d8a;
+  --b-mark: #35404c;
+  --b-cta-fg: #f5f2ee;
+  --b-chip: #ffffff;
+  --b-frame: #faf8f5;
+  --b-polaroid: #ffffff;
+  --b-polaroid-a: #e89288;
+  --b-polaroid-b: #6a7d8a;
+  --b-heat-fg: #ffffff;
+  --b-heat-fg-hi: #f5f2ee;
+}
+
+/* B4 — Midnight scrapbook (navy paper, chalk-cream marks) */
+.variant-b4 {
+  --b-paper: #152038;
+  --b-paper-deep: #0f182c;
+  --b-paper-top: #1a2744;
+  --b-scrap: #1e2d4a;
+  --b-ink: #efe8d8;
+  --b-ink-soft: #c5bda8;
+  --b-washi: #d4b56a;
+  --b-washi-2: #7a9eae;
+  --b-mark: #efe8d8;
+  --b-cta-fg: #152038;
+  --b-chip: #243556;
+  --b-frame: #1a2744;
+  --b-input: color-mix(in srgb, #0f182c 55%, transparent);
+  --b-line: color-mix(in srgb, #efe8d8 8%, transparent);
+  --b-shadow: color-mix(in srgb, #000000 35%, transparent);
+  --b-cell: color-mix(in srgb, #0f182c 55%, transparent);
+  --b-free: color-mix(in srgb, #d4b56a 55%, transparent);
+  --b-heat-1: color-mix(in srgb, #7a9eae 22%, transparent);
+  --b-heat-2: color-mix(in srgb, #7a9eae 40%, transparent);
+  --b-heat-3: color-mix(in srgb, #d4b56a 42%, transparent);
+  --b-heat-4: color-mix(in srgb, #d4b56a 62%, transparent);
+  --b-heat-5: color-mix(in srgb, #efe8d8 88%, transparent);
+  --b-heat-fg: #152038;
+  --b-heat-fg-hi: #152038;
+  --b-polaroid: #efe8d8;
+  --b-polaroid-a: #7a9eae;
+  --b-polaroid-b: #d4b56a;
+  --b-washi-blend: screen;
+  --b-wash-a: color-mix(in srgb, #7a9eae 16%, transparent);
+  --b-wash-b: color-mix(in srgb, #d4b56a 10%, transparent);
+}
+
+/* B5 — Matchbook manila (seafoam + cherry wild card) */
+.variant-b5 {
+  --b-paper: #dcc9a8;
+  --b-paper-deep: #cbb692;
+  --b-paper-top: #e6d5b6;
+  --b-scrap: #ebe0c8;
+  --b-ink: #1f2420;
+  --b-ink-soft: #4a524c;
+  --b-washi: #3d9b8f;
+  --b-washi-2: #d42b3a;
+  --b-mark: #2a6b62;
+  --b-cta-fg: #f4ebe0;
+  --b-chip: #f5ecda;
+  --b-frame: #f3e9d4;
+  --b-polaroid: #f5ecda;
+  --b-polaroid-a: #6bb5ab;
+  --b-polaroid-b: #d42b3a;
+  --b-heat-fg: #f4ebe0;
+  --b-heat-fg-hi: #f4ebe0;
 }
 
 .variant-b .mock-screen__nav a,
-.variant-b .mock-screen__tabs a {
+.variant-b .mock-screen__tabs a,
+.variant-b1 .mock-screen__nav a,
+.variant-b1 .mock-screen__tabs a,
+.variant-b2 .mock-screen__nav a,
+.variant-b2 .mock-screen__tabs a,
+.variant-b3 .mock-screen__nav a,
+.variant-b3 .mock-screen__tabs a,
+.variant-b4 .mock-screen__nav a,
+.variant-b4 .mock-screen__tabs a,
+.variant-b5 .mock-screen__nav a,
+.variant-b5 .mock-screen__tabs a {
   color: var(--b-ink-soft);
 }
 
-.variant-b .mock-brand {
+.variant-b .mock-brand,
+.variant-b1 .mock-brand,
+.variant-b2 .mock-brand,
+.variant-b3 .mock-brand,
+.variant-b4 .mock-brand,
+.variant-b5 .mock-brand {
   font-family: 'Amatic SC', cursive;
   font-size: clamp(2.4rem, 8.5vw, 3.35rem);
   font-weight: 700;
@@ -625,36 +814,61 @@
   animation: mock-drift-in 650ms ease-out both, mock-wiggle 4.5s 800ms ease-in-out infinite;
 }
 
-.variant-b .mock-lede {
+.variant-b .mock-lede,
+.variant-b1 .mock-lede,
+.variant-b2 .mock-lede,
+.variant-b3 .mock-lede,
+.variant-b4 .mock-lede,
+.variant-b5 .mock-lede {
   font-size: 1.15rem;
   color: var(--b-ink-soft);
   transform: rotate(1deg);
   animation: mock-drift-in 650ms 90ms ease-out both;
 }
 
-.variant-b .mock-scrap {
+.variant-b .mock-scrap,
+.variant-b1 .mock-scrap,
+.variant-b2 .mock-scrap,
+.variant-b3 .mock-scrap,
+.variant-b4 .mock-scrap,
+.variant-b5 .mock-scrap {
   position: relative;
   margin-top: 1.4rem;
   background: var(--b-scrap);
   padding: 1.15rem 1rem 1.25rem;
-  border: 1px solid rgba(36, 48, 56, 0.12);
-  box-shadow: 4px 5px 0 rgba(36, 48, 56, 0.06);
+  border: 1px solid var(--b-line);
+  box-shadow: 4px 5px 0 var(--b-shadow);
   transform: rotate(0.7deg);
   animation: mock-tape-drop 700ms ease-out both;
 }
 
 .variant-b .mock-scrap::before,
-.variant-b .mock-scrap::after {
+.variant-b .mock-scrap::after,
+.variant-b1 .mock-scrap::before,
+.variant-b1 .mock-scrap::after,
+.variant-b2 .mock-scrap::before,
+.variant-b2 .mock-scrap::after,
+.variant-b3 .mock-scrap::before,
+.variant-b3 .mock-scrap::after,
+.variant-b4 .mock-scrap::before,
+.variant-b4 .mock-scrap::after,
+.variant-b5 .mock-scrap::before,
+.variant-b5 .mock-scrap::after {
   content: '';
   position: absolute;
   height: 22px;
   width: 78px;
   top: -11px;
   opacity: 0.88;
-  mix-blend-mode: multiply;
+  mix-blend-mode: var(--b-washi-blend);
 }
 
-.variant-b .mock-scrap::before {
+.variant-b .mock-scrap::before,
+.variant-b1 .mock-scrap::before,
+.variant-b2 .mock-scrap::before,
+.variant-b3 .mock-scrap::before,
+.variant-b4 .mock-scrap::before,
+.variant-b5 .mock-scrap::before {
   left: 12%;
   background: repeating-linear-gradient(
     12deg,
@@ -666,7 +880,12 @@
   transform: rotate(-6deg);
 }
 
-.variant-b .mock-scrap::after {
+.variant-b .mock-scrap::after,
+.variant-b1 .mock-scrap::after,
+.variant-b2 .mock-scrap::after,
+.variant-b3 .mock-scrap::after,
+.variant-b4 .mock-scrap::after,
+.variant-b5 .mock-scrap::after {
   right: 10%;
   width: 64px;
   background: repeating-linear-gradient(
@@ -679,25 +898,45 @@
   transform: rotate(8deg);
 }
 
-.variant-b .mock-field label {
+.variant-b .mock-field label,
+.variant-b1 .mock-field label,
+.variant-b2 .mock-field label,
+.variant-b3 .mock-field label,
+.variant-b4 .mock-field label,
+.variant-b5 .mock-field label {
   font-family: 'Caveat', cursive;
   font-size: 1.15rem;
   color: var(--b-mark);
 }
 
 .variant-b .mock-field input,
-.variant-b .mock-field select {
-  background: rgba(255, 255, 255, 0.55);
-  border: 1.5px solid rgba(36, 48, 56, 0.18);
+.variant-b .mock-field select,
+.variant-b1 .mock-field input,
+.variant-b1 .mock-field select,
+.variant-b2 .mock-field input,
+.variant-b2 .mock-field select,
+.variant-b3 .mock-field input,
+.variant-b3 .mock-field select,
+.variant-b4 .mock-field input,
+.variant-b4 .mock-field select,
+.variant-b5 .mock-field input,
+.variant-b5 .mock-field select {
+  background: var(--b-input);
+  border: 1.5px solid var(--b-line);
   border-radius: 2px;
   color: var(--b-ink);
   font-size: 1.05rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--b-chip) 60%, transparent);
 }
 
-.variant-b .mock-cta {
+.variant-b .mock-cta,
+.variant-b1 .mock-cta,
+.variant-b2 .mock-cta,
+.variant-b3 .mock-cta,
+.variant-b4 .mock-cta,
+.variant-b5 .mock-cta {
   background: var(--b-ink);
-  color: #f4f1ea;
+  color: var(--b-cta-fg);
   border-radius: 2px;
   font-size: 1.15rem;
   box-shadow: 3px 3px 0 var(--b-washi);
@@ -705,120 +944,235 @@
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
-.variant-b .mock-cta:hover {
+.variant-b .mock-cta:hover,
+.variant-b1 .mock-cta:hover,
+.variant-b2 .mock-cta:hover,
+.variant-b3 .mock-cta:hover,
+.variant-b4 .mock-cta:hover,
+.variant-b5 .mock-cta:hover {
   transform: rotate(0deg) translate(-1px, -1px);
   box-shadow: 4px 4px 0 var(--b-washi);
 }
 
-.variant-b .mock-day {
-  background: #fff;
+.variant-b4 .mock-cta {
+  background: var(--b-washi);
+  color: var(--b-cta-fg);
+  box-shadow: 3px 3px 0 var(--b-washi-2);
+}
+
+.variant-b4 .mock-cta:hover {
+  box-shadow: 4px 4px 0 var(--b-washi-2);
+}
+
+.variant-b .mock-day,
+.variant-b1 .mock-day,
+.variant-b2 .mock-day,
+.variant-b3 .mock-day,
+.variant-b4 .mock-day,
+.variant-b5 .mock-day {
+  background: var(--b-chip);
   color: var(--b-ink-soft);
-  border: 1px solid rgba(36, 48, 56, 0.15);
+  border: 1px solid var(--b-line);
   border-radius: 2px;
   font-size: 1rem;
   transform: rotate(-1deg);
-  box-shadow: 1px 1px 0 rgba(36, 48, 56, 0.08);
+  box-shadow: 1px 1px 0 var(--b-shadow);
 }
 
-.variant-b .mock-day:nth-child(2) {
+.variant-b .mock-day:nth-child(2),
+.variant-b1 .mock-day:nth-child(2),
+.variant-b2 .mock-day:nth-child(2),
+.variant-b3 .mock-day:nth-child(2),
+.variant-b4 .mock-day:nth-child(2),
+.variant-b5 .mock-day:nth-child(2) {
   transform: rotate(1.2deg);
 }
-.variant-b .mock-day:nth-child(3) {
+.variant-b .mock-day:nth-child(3),
+.variant-b1 .mock-day:nth-child(3),
+.variant-b2 .mock-day:nth-child(3),
+.variant-b3 .mock-day:nth-child(3),
+.variant-b4 .mock-day:nth-child(3),
+.variant-b5 .mock-day:nth-child(3) {
   transform: rotate(-0.4deg);
 }
 
-.variant-b .mock-day.active {
+.variant-b .mock-day.active,
+.variant-b1 .mock-day.active,
+.variant-b2 .mock-day.active,
+.variant-b3 .mock-day.active,
+.variant-b4 .mock-day.active,
+.variant-b5 .mock-day.active {
   background: var(--b-mark);
-  color: #f4f1ea;
+  color: var(--b-cta-fg);
   border-color: transparent;
 }
 
-.variant-b .mock-grid-frame {
+.variant-b4 .mock-day.active {
+  background: var(--b-washi);
+  color: #152038;
+}
+
+.variant-b .mock-grid-frame,
+.variant-b1 .mock-grid-frame,
+.variant-b2 .mock-grid-frame,
+.variant-b3 .mock-grid-frame,
+.variant-b4 .mock-grid-frame,
+.variant-b5 .mock-grid-frame {
   margin-top: 0.5rem;
-  background: #fffef9;
+  background: var(--b-frame);
   padding: 0.65rem 0.55rem 0.75rem;
-  border: 1px solid rgba(36, 48, 56, 0.14);
-  box-shadow: 2px 3px 0 rgba(36, 48, 56, 0.05);
+  border: 1px solid var(--b-line);
+  box-shadow: 2px 3px 0 var(--b-shadow);
   transform: rotate(-0.5deg);
   position: relative;
 }
 
-.variant-b .mock-grid-frame::before {
+.variant-b .mock-grid-frame::before,
+.variant-b1 .mock-grid-frame::before,
+.variant-b2 .mock-grid-frame::before,
+.variant-b3 .mock-grid-frame::before,
+.variant-b4 .mock-grid-frame::before,
+.variant-b5 .mock-grid-frame::before {
   content: '';
   position: absolute;
   top: -8px;
   left: 40%;
   width: 56px;
   height: 14px;
-  background: rgba(91, 143, 154, 0.45);
+  background: var(--b-tape);
   transform: rotate(3deg);
-  mix-blend-mode: multiply;
+  mix-blend-mode: var(--b-washi-blend);
 }
 
-.variant-b .mock-cell {
-  background: rgba(226, 230, 235, 0.65);
-  border: 1px dashed rgba(36, 48, 56, 0.14);
+.variant-b .mock-cell,
+.variant-b1 .mock-cell,
+.variant-b2 .mock-cell,
+.variant-b3 .mock-cell,
+.variant-b4 .mock-cell,
+.variant-b5 .mock-cell {
+  background: var(--b-cell);
+  border: 1px dashed var(--b-line);
   border-radius: 1px;
 }
 
-.variant-b .mock-cell.free {
-  background: rgba(42, 107, 94, 0.72);
+.variant-b .mock-cell.free,
+.variant-b1 .mock-cell.free,
+.variant-b2 .mock-cell.free,
+.variant-b3 .mock-cell.free,
+.variant-b4 .mock-cell.free,
+.variant-b5 .mock-cell.free {
+  background: var(--b-free);
   border-style: solid;
   border-color: transparent;
   animation: mock-dust 180ms ease-out;
 }
 
-.variant-b .mock-cell.heat-0 {
-  background: rgba(226, 230, 235, 0.5);
+.variant-b .mock-cell.heat-0,
+.variant-b1 .mock-cell.heat-0,
+.variant-b2 .mock-cell.heat-0,
+.variant-b3 .mock-cell.heat-0,
+.variant-b4 .mock-cell.heat-0,
+.variant-b5 .mock-cell.heat-0 {
+  background: var(--b-cell);
 }
-.variant-b .mock-cell.heat-1 {
-  background: rgba(91, 143, 154, 0.2);
+.variant-b .mock-cell.heat-1,
+.variant-b1 .mock-cell.heat-1,
+.variant-b2 .mock-cell.heat-1,
+.variant-b3 .mock-cell.heat-1,
+.variant-b4 .mock-cell.heat-1,
+.variant-b5 .mock-cell.heat-1 {
+  background: var(--b-heat-1);
 }
-.variant-b .mock-cell.heat-2 {
-  background: rgba(91, 143, 154, 0.38);
+.variant-b .mock-cell.heat-2,
+.variant-b1 .mock-cell.heat-2,
+.variant-b2 .mock-cell.heat-2,
+.variant-b3 .mock-cell.heat-2,
+.variant-b4 .mock-cell.heat-2,
+.variant-b5 .mock-cell.heat-2 {
+  background: var(--b-heat-2);
 }
-.variant-b .mock-cell.heat-3 {
-  background: rgba(42, 107, 94, 0.5);
-  color: #fff;
+.variant-b .mock-cell.heat-3,
+.variant-b1 .mock-cell.heat-3,
+.variant-b2 .mock-cell.heat-3,
+.variant-b3 .mock-cell.heat-3,
+.variant-b4 .mock-cell.heat-3,
+.variant-b5 .mock-cell.heat-3 {
+  background: var(--b-heat-3);
+  color: var(--b-heat-fg);
 }
-.variant-b .mock-cell.heat-4 {
-  background: rgba(42, 107, 94, 0.72);
-  color: #fff;
+.variant-b .mock-cell.heat-4,
+.variant-b1 .mock-cell.heat-4,
+.variant-b2 .mock-cell.heat-4,
+.variant-b3 .mock-cell.heat-4,
+.variant-b4 .mock-cell.heat-4,
+.variant-b5 .mock-cell.heat-4 {
+  background: var(--b-heat-4);
+  color: var(--b-heat-fg);
 }
-.variant-b .mock-cell.heat-5 {
-  background: rgba(36, 48, 56, 0.88);
-  color: #f4f1ea;
+.variant-b .mock-cell.heat-5,
+.variant-b1 .mock-cell.heat-5,
+.variant-b2 .mock-cell.heat-5,
+.variant-b3 .mock-cell.heat-5,
+.variant-b4 .mock-cell.heat-5,
+.variant-b5 .mock-cell.heat-5 {
+  background: var(--b-heat-5);
+  color: var(--b-heat-fg-hi);
 }
 
-.variant-b .mock-best button {
-  background: #fff;
+.variant-b .mock-best button,
+.variant-b1 .mock-best button,
+.variant-b2 .mock-best button,
+.variant-b3 .mock-best button,
+.variant-b4 .mock-best button,
+.variant-b5 .mock-best button {
+  background: var(--b-chip);
   color: var(--b-ink);
-  border: 1.5px solid rgba(36, 48, 56, 0.2);
+  border: 1.5px solid var(--b-line);
   border-radius: 2px;
   font-size: 1rem;
-  box-shadow: 2px 2px 0 rgba(196, 122, 138, 0.35);
+  box-shadow: 2px 2px 0 var(--b-best-shadow);
   transform: rotate(calc(var(--r, -1) * 1deg));
 }
 
-.variant-b .mock-best button:nth-child(1) {
+.variant-b .mock-best button:nth-child(1),
+.variant-b1 .mock-best button:nth-child(1),
+.variant-b2 .mock-best button:nth-child(1),
+.variant-b3 .mock-best button:nth-child(1),
+.variant-b4 .mock-best button:nth-child(1),
+.variant-b5 .mock-best button:nth-child(1) {
   --r: -1.2;
 }
-.variant-b .mock-best button:nth-child(2) {
+.variant-b .mock-best button:nth-child(2),
+.variant-b1 .mock-best button:nth-child(2),
+.variant-b2 .mock-best button:nth-child(2),
+.variant-b3 .mock-best button:nth-child(2),
+.variant-b4 .mock-best button:nth-child(2),
+.variant-b5 .mock-best button:nth-child(2) {
   --r: 1.4;
 }
-.variant-b .mock-best button:nth-child(3) {
+.variant-b .mock-best button:nth-child(3),
+.variant-b1 .mock-best button:nth-child(3),
+.variant-b2 .mock-best button:nth-child(3),
+.variant-b3 .mock-best button:nth-child(3),
+.variant-b4 .mock-best button:nth-child(3),
+.variant-b5 .mock-best button:nth-child(3) {
   --r: -0.5;
 }
 
-.variant-b .mock-polaroid {
+.variant-b .mock-polaroid,
+.variant-b1 .mock-polaroid,
+.variant-b2 .mock-polaroid,
+.variant-b3 .mock-polaroid,
+.variant-b4 .mock-polaroid,
+.variant-b5 .mock-polaroid {
   position: absolute;
   right: -2%;
   top: 18%;
   width: 64px;
   height: 74px;
-  background: #fff;
-  border: 1px solid rgba(36, 48, 56, 0.12);
-  box-shadow: 2px 3px 0 rgba(36, 48, 56, 0.08);
+  background: var(--b-polaroid);
+  border: 1px solid var(--b-line);
+  box-shadow: 2px 3px 0 var(--b-shadow);
   transform: rotate(8deg);
   opacity: 0.7;
   pointer-events: none;
@@ -826,10 +1180,15 @@
   animation: mock-tape-drop 900ms 200ms ease-out both;
 }
 
-.variant-b .mock-polaroid span {
+.variant-b .mock-polaroid span,
+.variant-b1 .mock-polaroid span,
+.variant-b2 .mock-polaroid span,
+.variant-b3 .mock-polaroid span,
+.variant-b4 .mock-polaroid span,
+.variant-b5 .mock-polaroid span {
   display: block;
   height: 100%;
-  background: linear-gradient(145deg, #9eb8c0, #6a8f88);
+  background: linear-gradient(145deg, var(--b-polaroid-a), var(--b-polaroid-b));
 }
 
 /* ========== VARIANT C — Coastal chalk on paper ========== */

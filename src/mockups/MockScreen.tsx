@@ -1,12 +1,15 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { SAMPLE, VARIANTS, type MockScreen as Screen, type MockVariant } from './data'
+import {
+  isMockVariant,
+  isScrapbookVariant,
+  SAMPLE,
+  VARIANTS,
+  type MockScreen as Screen,
+  type MockVariant,
+} from './data'
 import './styles/mockups.css'
 
 const SCREENS: Screen[] = ['create', 'paint', 'heatmap']
-
-function isVariant(v: string | undefined): v is MockVariant {
-  return v === 'a' || v === 'b' || v === 'c'
-}
 
 function isScreen(s: string | undefined): s is Screen {
   return s === 'create' || s === 'paint' || s === 'heatmap'
@@ -14,7 +17,7 @@ function isScreen(s: string | undefined): s is Screen {
 
 export function MockScreenRoute() {
   const { variant, screen } = useParams()
-  if (!isVariant(variant) || !isScreen(screen)) {
+  if (!isMockVariant(variant) || !isScreen(screen)) {
     return <Navigate to="/mockups" replace />
   }
   return <MockScreen variant={variant} screen={screen} />
@@ -22,6 +25,7 @@ export function MockScreenRoute() {
 
 function MockScreen({ variant, screen }: { variant: MockVariant; screen: Screen }) {
   const meta = VARIANTS[variant]
+  const scrapbook = isScrapbookVariant(variant)
   const cls = `mock-root mock-screen variant-${variant}`
 
   return (
@@ -44,7 +48,7 @@ function MockScreen({ variant, screen }: { variant: MockVariant; screen: Screen 
           <div className="mock-eraser" aria-hidden />
         </>
       ) : null}
-      {variant === 'b' ? (
+      {scrapbook ? (
         <div className="mock-polaroid" aria-hidden>
           <span />
         </div>
@@ -92,8 +96,9 @@ function MockScreen({ variant, screen }: { variant: MockVariant; screen: Screen 
 }
 
 function CreateView({ variant, name }: { variant: MockVariant; name: string }) {
+  const scrapbook = isScrapbookVariant(variant)
   const form = (
-    <div className={variant === 'b' ? 'mock-form mock-scrap' : 'mock-form'}>
+    <div className={scrapbook ? 'mock-form mock-scrap' : 'mock-form'}>
       <div className="mock-field">
         <label htmlFor={`title-${variant}`}>What&apos;s the hang?</label>
         <input id={`title-${variant}`} defaultValue={SAMPLE.title} readOnly />
@@ -139,6 +144,7 @@ function CreateView({ variant, name }: { variant: MockVariant; name: string }) {
 }
 
 function PaintView({ variant }: { variant: MockVariant }) {
+  const scrapbook = isScrapbookVariant(variant)
   const grid = (
     <>
       <div className="mock-days" role="tablist" aria-label="Days">
@@ -152,7 +158,7 @@ function PaintView({ variant }: { variant: MockVariant }) {
         <span className="status-dot" style={{ background: variant === 'a' ? '#9fd4b8' : undefined }} />
         painting as You · saved
       </p>
-      <div className={variant === 'b' ? 'mock-grid-frame' : undefined}>
+      <div className={scrapbook ? 'mock-grid-frame' : undefined}>
         <div className="mock-grid" role="grid" aria-label="Paint free times">
           <div className="mock-times" aria-hidden>
             {SAMPLE.times.map((t) => (
@@ -166,7 +172,9 @@ function PaintView({ variant }: { variant: MockVariant }) {
               <div
                 key={i}
                 className={`mock-cell${SAMPLE.painted.includes(i) ? ' free' : ''}`}
-                style={variant === 'a' || variant === 'b' ? { transform: `rotate(${(i % 3) - 1}deg)` } : undefined}
+                style={
+                  variant === 'a' || scrapbook ? { transform: `rotate(${(i % 3) - 1}deg)` } : undefined
+                }
               />
             ))}
           </div>
@@ -187,6 +195,7 @@ function PaintView({ variant }: { variant: MockVariant }) {
 }
 
 function HeatmapView({ variant }: { variant: MockVariant }) {
+  const scrapbook = isScrapbookVariant(variant)
   const body = (
     <>
       <div className="mock-best" aria-label="Best times">
@@ -206,7 +215,7 @@ function HeatmapView({ variant }: { variant: MockVariant }) {
       <p className="mock-status" style={{ marginTop: '0.55rem' }}>
         {SAMPLE.waiting}
       </p>
-      <div className={variant === 'b' ? 'mock-grid-frame' : undefined}>
+      <div className={scrapbook ? 'mock-grid-frame' : undefined}>
         <div className="mock-grid" role="grid" aria-label="Group heatmap">
           <div className="mock-times" aria-hidden>
             {SAMPLE.times.map((t) => (

@@ -22,8 +22,31 @@ export const SAMPLE = {
   waiting: 'waiting on Maya, Jordan…',
 }
 
-export type MockVariant = 'a' | 'b' | 'c'
+export type MockVariant = 'a' | 'b' | 'c' | 'b1' | 'b2' | 'b3' | 'b4' | 'b5'
 export type MockScreen = 'create' | 'paint' | 'heatmap'
+
+export const DIRECTION_IDS = ['a', 'b', 'c'] as const
+export const B_COLOR_IDS = ['b1', 'b2', 'b3', 'b4', 'b5'] as const
+
+export type DirectionId = (typeof DIRECTION_IDS)[number]
+export type BColorId = (typeof B_COLOR_IDS)[number]
+
+export function isScrapbookVariant(v: MockVariant): boolean {
+  return v === 'b' || v === 'b1' || v === 'b2' || v === 'b3' || v === 'b4' || v === 'b5'
+}
+
+export function isMockVariant(v: string | undefined): v is MockVariant {
+  return (
+    v === 'a' ||
+    v === 'b' ||
+    v === 'c' ||
+    v === 'b1' ||
+    v === 'b2' ||
+    v === 'b3' ||
+    v === 'b4' ||
+    v === 'b5'
+  )
+}
 
 export const VARIANTS: Record<
   MockVariant,
@@ -46,5 +69,35 @@ export const VARIANTS: Record<
     name: 'Coastal chalk paper',
     tagline: 'sea-glass · chalk frame',
     blurb: 'Paper desk with a chalk-framed grid inset — holiday scrapbook meets coastal logistics.',
+  },
+  b1: {
+    id: 'b1',
+    name: 'Cranberry kraft',
+    tagline: 'cranberry · evergreen · kraft',
+    blurb: 'Holiday scrapbook: cranberry + evergreen stamp ink on warm kraft paper.',
+  },
+  b2: {
+    id: 'b2',
+    name: 'Cobalt lemon',
+    tagline: 'cobalt · lemon washi',
+    blurb: 'Cool paper desk with cobalt ink and lemon-stripe washi — bright, chatty, daytime.',
+  },
+  b3: {
+    id: 'b3',
+    name: 'Coral slate',
+    tagline: 'coral stamp · slate ink',
+    blurb: 'Coral rubber-stamp energy on cool gray paper with slate handwriting ink.',
+  },
+  b4: {
+    id: 'b4',
+    name: 'Midnight scrapbook',
+    tagline: 'navy paper · chalk cream',
+    blurb: 'Deep navy paper scraps with chalk-cream marks and muted gold tape — night scrapbook, no glow.',
+  },
+  b5: {
+    id: 'b5',
+    name: 'Matchbook manila',
+    tagline: 'seafoam · cherry · manila',
+    blurb: 'Wild card: diner-matchbook scrap — seafoam + cherry tip on soft manila.',
   },
 }
