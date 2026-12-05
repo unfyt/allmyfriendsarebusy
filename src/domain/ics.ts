@@ -1,4 +1,4 @@
-import { formatSlotRangeLabel, slotInstantUtc } from './slots'
+import { formatSlotRangeLabel, isDaysMode, slotInstantUtc } from './slots'
 import type { EventConfig, Respondent } from './types'
 
 function pad(n: number): string {
@@ -18,25 +18,60 @@ function toIcsUtc(d: Date): string {
   )
 }
 
+function toIcsDate(isoDate: string): string {
+  return isoDate.replace(/-/g, '')
+}
+
+function addDaysISO(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(Date.UTC(y!, m! - 1, d! + days))
+  return dt.toISOString().slice(0, 10)
+}
+
 function escapeText(s: string): string {
   return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
 }
 
-/** Build a single VEVENT .ics for a locked contiguous window (or one slot). */
+/** Build a single VEVENT .ics for a locked contiguous window (or one slot / day). */
 export function buildIcs(event: EventConfig, startSlot: number, endSlotExclusive: number): string {
-  const start = slotInstantUtc(event, startSlot)
-  const end = slotInstantUtc(event, endSlotExclusive) // end exclusive → start of next slot
-  // If endSlot is past last, add slotMinutes to last start
-  const endDate = Number.isNaN(end.getTime())
-    ? new Date(slotInstantUtc(event, endSlotExclusive - 1).getTime() + event.slotMinutes * 60_000)
-    : end
-
   const uid = `${event.id}-${startSlot}@allmyfriendsarebusy`
   const stamp = toIcsUtc(new Date())
   const summary = escapeText(event.title)
   const description = escapeText(
     `Locked on allmyfriendsarebusy · ${formatSlotRangeLabel(event, startSlot, endSlotExclusive)} (${event.timezone})`,
   )
+
+  if (isDaysMode(event)) {
+    const startDate = event.dates[startSlot]
+    const lastDate = event.dates[Math.max(startSlot, endSlotExclusive - 1)]
+    if (!startDate || !lastDate) {
+      throw new Error('Missing dates for ICS')
+    }
+    const endExclusive = addDaysISO(lastDate, 1)
+    return [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//allmyfriendsarebusy//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${toIcsDate(startDate)}`,
+      `DTEND;VALUE=DATE:${toIcsDate(endExclusive)}`,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${description}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n')
+  }
+
+  const start = slotInstantUtc(event, startSlot)
+  const end = slotInstantUtc(event, endSlotExclusive)
+  const endDate = Number.isNaN(end.getTime())
+    ? new Date(slotInstantUtc(event, endSlotExclusive - 1).getTime() + event.slotMinutes * 60_000)
+    : end
 
   return [
     'BEGIN:VCALENDAR',

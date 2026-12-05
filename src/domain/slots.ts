@@ -1,11 +1,22 @@
-import type { EventConfig, SlotMinutes } from './types'
+import type { AvailabilityMode, EventConfig, SlotMinutes } from './types'
 
-export function slotsPerDay(event: Pick<EventConfig, 'startHour' | 'endHour' | 'slotMinutes'>): number {
+export function isDaysMode(
+  event: Pick<EventConfig, 'availabilityMode'> | { availabilityMode?: AvailabilityMode },
+): boolean {
+  return event.availabilityMode === 'days'
+}
+
+export function slotsPerDay(
+  event: Pick<EventConfig, 'startHour' | 'endHour' | 'slotMinutes' | 'availabilityMode'>,
+): number {
+  if (isDaysMode(event)) return 1
   const minutes = (event.endHour - event.startHour) * 60
   return Math.max(0, Math.floor(minutes / event.slotMinutes))
 }
 
-export function totalSlots(event: Pick<EventConfig, 'dates' | 'startHour' | 'endHour' | 'slotMinutes'>): number {
+export function totalSlots(
+  event: Pick<EventConfig, 'dates' | 'startHour' | 'endHour' | 'slotMinutes' | 'availabilityMode'>,
+): number {
   return event.dates.length * slotsPerDay(event)
 }
 
@@ -82,23 +93,34 @@ export function formatSlotClock(
 }
 
 export function formatSlotRangeLabel(
-  event: Pick<EventConfig, 'dates' | 'startHour' | 'endHour' | 'slotMinutes' | 'timezone'>,
+  event: Pick<
+    EventConfig,
+    'dates' | 'startHour' | 'endHour' | 'slotMinutes' | 'timezone' | 'availabilityMode'
+  >,
   startSlot: number,
   endSlotExclusive: number,
 ): string {
+  if (isDaysMode(event)) {
+    const startDate = event.dates[startSlot] ?? ''
+    const endDate = event.dates[Math.max(startSlot, endSlotExclusive - 1)] ?? startDate
+    if (!startDate) return ''
+    if (startDate === endDate) return formatShortDate(startDate)
+    return `${formatShortDate(startDate)}–${formatShortDate(endDate)}`
+  }
+
   const perDay = slotsPerDay(event)
   const { dayIndex, slotInDay } = splitSlotIndex(startSlot, perDay)
   const end = splitSlotIndex(endSlotExclusive - 1, perDay)
   const date = event.dates[dayIndex] ?? ''
   const dayLabel = formatShortDate(date)
   const startLabel = formatSlotClock(event.startHour, slotInDay, event.slotMinutes)
-  const endMinutes =
-    event.startHour * 60 + (end.slotInDay + 1) * event.slotMinutes
+  const endMinutes = event.startHour * 60 + (end.slotInDay + 1) * event.slotMinutes
   const endH = Math.floor(endMinutes / 60)
   const endM = endMinutes % 60
   const endSuffix = endH >= 12 ? 'p' : 'a'
   const endH12 = ((endH + 11) % 12) + 1
-  const endLabel = endM === 0 ? `${endH12}${endSuffix}` : `${endH12}:${String(endM).padStart(2, '0')}${endSuffix}`
+  const endLabel =
+    endM === 0 ? `${endH12}${endSuffix}` : `${endH12}:${String(endM).padStart(2, '0')}${endSuffix}`
   return `${dayLabel} ${startLabel}–${endLabel}`
 }
 
@@ -114,10 +136,34 @@ export function formatShortDate(isoDate: string): string {
   })
 }
 
+export function formatDayParts(isoDate: string): { dow: string; dom: string } {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  if (!y || !m || !d) return { dow: '', dom: isoDate }
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return {
+    dow: dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+    dom: String(d),
+  }
+}
+
+/** Monday=0 … Sunday=6 for calendar grid padding */
+export function weekdayIndexMondayFirst(isoDate: string): number {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  const dt = new Date(Date.UTC(y!, m! - 1, d!))
+  const sunFirst = dt.getUTCDay() // 0 Sun … 6 Sat
+  return (sunFirst + 6) % 7
+}
+
 export function slotInstantUtc(
-  event: Pick<EventConfig, 'dates' | 'startHour' | 'endHour' | 'slotMinutes' | 'timezone'>,
+  event: Pick<EventConfig, 'dates' | 'startHour' | 'endHour' | 'slotMinutes' | 'timezone' | 'availabilityMode'>,
   slotIndexValue: number,
 ): Date {
+  if (isDaysMode(event)) {
+    const date = event.dates[slotIndexValue]
+    if (!date) return new Date(NaN)
+    return zonedLocalToUtc(date, 0, 0, event.timezone)
+  }
+
   const perDay = slotsPerDay(event)
   const { dayIndex, slotInDay } = splitSlotIndex(slotIndexValue, perDay)
   const date = event.dates[dayIndex]
@@ -125,14 +171,11 @@ export function slotInstantUtc(
   const minutes = event.startHour * 60 + slotInDay * event.slotMinutes
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
-  // Interpret wall time in event TZ via temporal-ish offset approximation:
-  // use Intl to resolve offset for that local calendar day.
   return zonedLocalToUtc(date, h, m, event.timezone)
 }
 
 function zonedLocalToUtc(isoDate: string, hour: number, minute: number, timeZone: string): Date {
   const [y, mo, d] = isoDate.split('-').map(Number)
-  // Guess UTC then correct with formatter offset
   const guess = new Date(Date.UTC(y!, mo! - 1, d!, hour, minute, 0))
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,

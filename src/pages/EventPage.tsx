@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { store } from '../api/client'
 import { BestTimes } from '../components/BestTimes'
+import { DayHeatmapGrid } from '../components/DayHeatmapGrid'
+import { DayPaintGrid } from '../components/DayPaintGrid'
 import { HeatmapGrid } from '../components/HeatmapGrid'
 import { PaintGrid } from '../components/PaintGrid'
 import { rankBestWindows, whoIsFree } from '../domain/bestWindows'
@@ -13,6 +15,7 @@ import {
   emptyBitset,
   formatShortDate,
   formatSlotRangeLabel,
+  isDaysMode,
   slotsPerDay,
   splitSlotIndex,
   totalSlots,
@@ -53,7 +56,9 @@ export function EventPage() {
       }
       setSnap(next)
       if (next.event.lockedSlotIndex != null) {
-        const preferred = next.event.preferredWindowSlots ?? Math.round(120 / next.event.slotMinutes)
+        const preferred =
+          next.event.preferredWindowSlots ??
+          (isDaysMode(next.event) ? 1 : Math.round(120 / next.event.slotMinutes))
         setLockWindow({
           start: next.event.lockedSlotIndex,
           end: next.event.lockedSlotIndex + preferred,
@@ -91,7 +96,6 @@ export function EventPage() {
     }
   }, [eventId, fresh, load])
 
-  // Poll while visible
   useEffect(() => {
     if (phase === 'loading' || phase === 'error') return
     const tick = () => {
@@ -105,7 +109,6 @@ export function EventPage() {
     }
   }, [phase, load])
 
-  // Hydrate personal bits when entering paint
   useEffect(() => {
     if (!snap || phase !== 'paint' || !name) return
     const n = totalSlots(snap.event)
@@ -193,16 +196,17 @@ export function EventPage() {
 
   async function lockSelected() {
     if (!snap || selectedSlot == null) return
-    const preferred = snap.event.preferredWindowSlots ?? Math.round(120 / snap.event.slotMinutes)
+    const preferred =
+      snap.event.preferredWindowSlots ??
+      (isDaysMode(snap.event) ? 1 : Math.round(120 / snap.event.slotMinutes))
     const perDay = slotsPerDay(snap.event)
-    const { dayIndex: d, slotInDay } = splitSlotIndex(selectedSlot, perDay)
-    const dayEnd = (d + 1) * perDay
+    const { dayIndex: d } = splitSlotIndex(selectedSlot, perDay)
+    const dayEnd = isDaysMode(snap.event) ? totalSlots(snap.event) : (d + 1) * perDay
     const end = Math.min(selectedSlot + preferred, dayEnd)
     try {
       const updated = await store.lockEvent({ eventId, slotIndex: selectedSlot })
       setSnap(updated)
       setLockWindow({ start: selectedSlot, end })
-      void slotInDay
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lock failed')
     }
@@ -211,8 +215,10 @@ export function EventPage() {
   function lockWindowPick(start: number, end: number) {
     setSelectedSlot(start)
     setLockWindow({ start, end })
-    const perDay = snap ? slotsPerDay(snap.event) : 1
-    setDayIndex(splitSlotIndex(start, perDay).dayIndex)
+    if (snap && !isDaysMode(snap.event)) {
+      const perDay = slotsPerDay(snap.event)
+      setDayIndex(splitSlotIndex(start, perDay).dayIndex)
+    }
   }
 
   async function confirmLock() {
@@ -237,12 +243,15 @@ export function EventPage() {
     return (
       <div className="stack">
         <p className="error">{error || 'Missing event'}</p>
-        <Link to="/">Create a new one</Link>
+        <Link className="scrap-link" to="/">
+          Create a new one
+        </Link>
       </div>
     )
   }
 
   const { event, respondents } = snap
+  const days = isDaysMode(event)
   const locked = event.lockedSlotIndex != null
   const waitingNames = respondents.map((r) => r.displayName)
 
@@ -250,7 +259,7 @@ export function EventPage() {
     <div className="stack">
       <div className="header-bar">
         <div>
-          <Link to="/" className="brand" style={{ fontSize: '1.25rem' }}>
+          <Link to="/" className="brand" style={{ fontSize: '1.35rem' }}>
             allmyfriendsarebusy
           </Link>
           <div className="muted">{event.title}</div>
@@ -275,7 +284,7 @@ export function EventPage() {
 
       {phase === 'share' ? (
         <div className="sheet stack">
-          <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 550 }}>Share the link</h2>
+          <h2>Share the link</h2>
           <p className="muted">Drop it in the group chat. That&apos;s the whole invite.</p>
           <input readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
           <div className="row">
@@ -301,7 +310,7 @@ export function EventPage() {
 
       {phase === 'name' ? (
         <form className="sheet stack" onSubmit={onNameSubmit}>
-          <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 550 }}>Name yourself</h2>
+          <h2>Name yourself</h2>
           <p className="muted">No accounts — just a display name for this hang.</p>
           <div className="field">
             <label htmlFor="displayName">Display name</label>
@@ -345,39 +354,70 @@ export function EventPage() {
             </p>
           )}
 
-          <BestTimes windows={best} onPick={lockWindowPick} activeStart={lockWindow?.start} />
+          <BestTimes
+            windows={best}
+            onPick={lockWindowPick}
+            activeStart={lockWindow?.start}
+            daysMode={days}
+          />
 
           <div className="chip-row">
             <button type="button" className={`chip${view === 'mine' ? ' active' : ''}`} onClick={() => setView('mine')}>
-              My free times
+              {days ? 'My free days' : 'My free times'}
             </button>
             <button type="button" className={`chip${view === 'group' ? ' active' : ''}`} onClick={() => setView('group')}>
               Group heatmap
             </button>
           </div>
 
-          <div className="date-pills" role="tablist" aria-label="Days">
-            {event.dates.map((d, i) => (
-              <button
-                key={d}
-                type="button"
-                role="tab"
-                aria-selected={dayIndex === i}
-                className={`chip${dayIndex === i ? ' active' : ''}`}
-                onClick={() => setDayIndex(i)}
-              >
-                {formatShortDate(d)}
-              </button>
-            ))}
-          </div>
+          {!days ? (
+            <div className="date-pills" role="tablist" aria-label="Days">
+              {event.dates.map((d, i) => (
+                <button
+                  key={d}
+                  type="button"
+                  role="tab"
+                  aria-selected={dayIndex === i}
+                  className={`chip${dayIndex === i ? ' active' : ''}`}
+                  onClick={() => setDayIndex(i)}
+                >
+                  {formatShortDate(d)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">
+              {view === 'mine'
+                ? 'Paint whole days free. Drag across a range — first tap sets add or erase.'
+                : 'Tap a day to see who is free, then lock the best one.'}
+            </p>
+          )}
 
           {view === 'mine' ? (
-            <PaintGrid
+            days ? (
+              <DayPaintGrid event={event} bits={bits} onChange={scheduleSave} readOnly={locked} />
+            ) : (
+              <PaintGrid
+                event={event}
+                dayIndex={dayIndex}
+                bits={bits}
+                onChange={scheduleSave}
+                readOnly={locked}
+              />
+            )
+          ) : days ? (
+            <DayHeatmapGrid
               event={event}
-              dayIndex={dayIndex}
-              bits={bits}
-              onChange={scheduleSave}
-              readOnly={locked}
+              respondents={respondents}
+              selectedSlot={selectedSlot}
+              onSelectSlot={(idx) => {
+                setSelectedSlot(idx)
+                const preferred = event.preferredWindowSlots ?? 1
+                setLockWindow({
+                  start: idx,
+                  end: Math.min(idx + preferred, totalSlots(event)),
+                })
+              }}
             />
           ) : (
             <HeatmapGrid
@@ -397,22 +437,20 @@ export function EventPage() {
           )}
 
           {selectedSlot != null && view === 'group' ? (
-            <SlotDetail
-              event={event}
-              respondents={respondents}
-              slotIndex={selectedSlot}
-            />
+            <SlotDetail event={event} respondents={respondents} slotIndex={selectedSlot} />
           ) : null}
 
           {error ? <p className="error">{error}</p> : null}
 
           {!locked ? (
             <div className="sheet stack">
-              <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 550 }}>Lock a time</h3>
+              <h3>{days ? 'Lock a day' : 'Lock a time'}</h3>
               <p className="muted">
                 {lockWindow
                   ? formatSlotRangeLabel(event, lockWindow.start, lockWindow.end)
-                  : 'Pick a best-time chip or a heatmap cell.'}
+                  : days
+                    ? 'Pick a best-day chip or a heatmap day.'
+                    : 'Pick a best-time chip or a heatmap cell.'}
               </p>
               <div className="row">
                 <button

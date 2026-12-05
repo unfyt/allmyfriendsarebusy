@@ -1,16 +1,21 @@
 /** Slot length in minutes. Locked MVP default is 30. */
 export type SlotMinutes = 15 | 30
 
+/** Hours = 30-min grid; Days = whole-day meetup availability. */
+export type AvailabilityMode = 'hours' | 'days'
+
 export interface EventConfig {
   id: string
   title: string
   /** YYYY-MM-DD dates in the event timezone calendar */
   dates: string[]
-  /** Inclusive hour start (0–23) in event TZ */
+  /** Inclusive hour start (0–23) in event TZ — ignored in days mode */
   startHour: number
-  /** Exclusive hour end (1–24) in event TZ */
+  /** Exclusive hour end (1–24) in event TZ — ignored in days mode */
   endHour: number
   slotMinutes: SlotMinutes
+  /** hours (slot grid) or days (one bit per calendar day) */
+  availabilityMode: AvailabilityMode
   /** IANA timezone for the event */
   timezone: string
   /** Preferred contiguous window length in slots (optional ranking hint) */
@@ -51,6 +56,7 @@ export interface CreateEventInput {
   startHour: number
   endHour: number
   slotMinutes: SlotMinutes
+  availabilityMode: AvailabilityMode
   timezone: string
   preferredWindowSlots?: number
   passphrase?: string

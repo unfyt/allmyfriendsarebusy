@@ -31,10 +31,17 @@ function save(db: Db): void {
   localStorage.setItem(KEY, JSON.stringify(db))
 }
 
+function normalizeEvent(event: EventConfig): EventConfig {
+  return {
+    ...event,
+    availabilityMode: event.availabilityMode === 'days' ? 'days' : 'hours',
+  }
+}
+
 function snapshot(db: Db, eventId: string): EventSnapshot | null {
   const event = db.events[eventId]
   if (!event) return null
-  return { event, respondents: db.respondents[eventId] ?? [] }
+  return { event: normalizeEvent(event), respondents: db.respondents[eventId] ?? [] }
 }
 
 function sameName(a: string, b: string): boolean {
@@ -54,6 +61,7 @@ export class MockEventStore implements EventStore {
       startHour: input.startHour,
       endHour: input.endHour,
       slotMinutes: input.slotMinutes,
+      availabilityMode: input.availabilityMode ?? 'hours',
       timezone: input.timezone,
       preferredWindowSlots: input.preferredWindowSlots,
       createdAt: now.toISOString(),

@@ -2,7 +2,7 @@
 
 Mobile-first group **free/busy heatmap** — when2meet’s job, Partiful taste. Not RSVP.
 
-Brand is lowercase **allmyfriendsarebusy**. Default slots are **30 minutes**. Hosts can **lock** a time and export **`.ics`** + copy an announcement.
+Brand is lowercase **allmyfriendsarebusy**. Production UI is **Variant B3** (coral stamp + slate ink scrapbook). Hosts pick **Hours** (30-min grid) or **Days** (whole-day meetup availability), then **lock** and export **`.ics`** + copy an announcement.
 
 ## Quick start (local, no Cloudflare)
 
@@ -13,12 +13,17 @@ npm run dev
 
 Open the printed local URL. The SPA uses an in-browser **mock store** (`localStorage`) when `VITE_API_BASE` is unset, so Create → Share → Name → Paint → Heatmap → Lock works offline.
 
-Scrapbook / chalk **UI mockup gallery** (does not replace the live theme): `/mockups` — three variants × Create / Paint / Heatmap.
+Scrapbook / chalk **UI mockup gallery**: `/mockups`.
 
 ```bash
 npm run build    # typecheck + production bundle
 npm run preview  # serve dist locally
 ```
+
+### Try both modes
+
+1. **Hours** — Create with Hours selected → paint 30-min cells → group heatmap → lock a window.  
+2. **Days** — Create with Days selected (defaults to ~2 weeks) → paint calendar day chips / drag ranges → day-level heatmap + ranked best days → lock.
 
 ## GitHub Pages base path
 
@@ -52,22 +57,22 @@ VITE_API_BASE=https://allmyfriendsarebusy-api.<you>.workers.dev npm run build
 
 API surface:
 
-- `POST /api/events` — create
+- `POST /api/events` — create (`availabilityMode`: `hours` | `days`)
 - `GET /api/events/:id` — snapshot (poll ~5–10s while tab visible)
 - `PUT /api/events/:id/availability` — upsert paint bitset
-- `POST /api/events/:id/lock` — finalize slot
+- `POST /api/events/:id/lock` — finalize slot / day
 
-Schema: `worker/schema.sql`.
+Schema: `worker/schema.sql` (`availability_mode` column).
 
 ## Product loop
 
-1. **Create** — title, date range, daily window, timezone  
+1. **Create** — title, Hours/Days mode, date range, (hours: daily window), timezone  
 2. **Share** — secret link (`/e/:id`)  
 3. **Name** — display name + optional passphrase  
-4. **Paint** — tap/drag free cells (scroll vs paint separated)  
-5. **Heatmap / best times** — overlap counts + ranked windows  
-6. **Lock** — announcement text + `.ics`
+4. **Paint** — hours grid or day calendar chips (scroll vs paint separated)  
+5. **Heatmap / best times|days** — overlap counts + ranked windows  
+6. **Lock** — announcement text + `.ics` (all-day for Days mode)
 
 ## Out of scope (v1)
 
-Calendar OAuth, accounts, SMS, days-of-week mode, WebSockets, Partiful-style RSVP.
+Calendar OAuth, accounts, SMS, WebSockets, Partiful-style RSVP.

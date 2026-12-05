@@ -2,6 +2,7 @@ import {
   bitsFromBase64url,
   formatSlotRangeLabel,
   getBit,
+  isDaysMode,
   slotsPerDay,
   totalSlots,
 } from './slots'
@@ -25,8 +26,7 @@ export function freeCounts(
 
 /**
  * Rank contiguous windows by overlap strength.
- * Prefers windows where every slot has at least `freeCount` people free,
- * maximizing that floor, then length near preferredWindowSlots, then earliest.
+ * Hours: stays within a day. Days: ranks contiguous free-day ranges.
  */
 export function rankBestWindows(
   event: EventConfig,
@@ -36,26 +36,42 @@ export function rankBestWindows(
   const counts = freeCounts(event, respondents)
   const n = counts.length
   const perDay = slotsPerDay(event)
-  const preferred = event.preferredWindowSlots ?? Math.max(1, Math.round(120 / event.slotMinutes))
+  const preferred =
+    event.preferredWindowSlots ??
+    (isDaysMode(event) ? 1 : Math.max(1, Math.round(120 / event.slotMinutes)))
   const totalRespondents = respondents.length
   if (n === 0 || totalRespondents === 0) return []
 
   type Cand = { start: number; end: number; floor: number; score: number }
   const cands: Cand[] = []
 
-  // Search windows that do not cross day boundaries
-  for (let day = 0; day < event.dates.length; day++) {
-    const dayStart = day * perDay
-    const dayEnd = dayStart + perDay
-    for (let start = dayStart; start < dayEnd; start++) {
+  if (isDaysMode(event)) {
+    for (let start = 0; start < n; start++) {
       let floor = counts[start]!
-      for (let end = start + 1; end <= dayEnd; end++) {
+      if (floor === 0) continue
+      for (let end = start + 1; end <= n; end++) {
         floor = Math.min(floor, counts[end - 1]!)
         if (floor === 0) break
         const len = end - start
-        const lengthScore = 1 - Math.min(1, Math.abs(len - preferred) / preferred)
+        const lengthScore = 1 - Math.min(1, Math.abs(len - preferred) / Math.max(preferred, 1))
         const score = floor * 1000 + lengthScore * 10 - start * 0.001
         cands.push({ start, end, floor, score })
+      }
+    }
+  } else {
+    for (let day = 0; day < event.dates.length; day++) {
+      const dayStart = day * perDay
+      const dayEnd = dayStart + perDay
+      for (let start = dayStart; start < dayEnd; start++) {
+        let floor = counts[start]!
+        for (let end = start + 1; end <= dayEnd; end++) {
+          floor = Math.min(floor, counts[end - 1]!)
+          if (floor === 0) break
+          const len = end - start
+          const lengthScore = 1 - Math.min(1, Math.abs(len - preferred) / preferred)
+          const score = floor * 1000 + lengthScore * 10 - start * 0.001
+          cands.push({ start, end, floor, score })
+        }
       }
     }
   }

@@ -36,38 +36,40 @@ export function HeatmapGrid({
 
   return (
     <div className="grid-wrap">
-      <div className="paint-grid" role="grid" aria-label="Group availability heatmap">
-        <div className="time-col" aria-hidden>
-          {labels.map((label, i) => (
-            <div className="time-label" key={`${label}-${i}`}>
-              {label}
-            </div>
-          ))}
-        </div>
-        <div className="cells">
-          {Array.from({ length: perDay }, (_, slotInDay) => {
-            const index = dayIndex * perDay + slotInDay
-            const count = counts[index] ?? 0
-            const selected = selectedSlot === index
-            const { free, busy } = whoIsFree(event, respondents, index)
-            return (
-              <button
-                key={slotInDay}
-                type="button"
-                role="gridcell"
-                className={`cell ${heatClass(count, total)}${selected ? ' selected' : ''}`}
-                aria-label={`${labels[slotInDay]}, ${count} of ${total} free`}
-                title={
-                  total
-                    ? `Free: ${free.join(', ') || '—'} · Busy: ${busy.join(', ') || '—'}`
-                    : 'Waiting on friends…'
-                }
-                onClick={() => onSelectSlot(index)}
-              >
-                <span className="count">{total ? count : ''}</span>
-              </button>
-            )
-          })}
+      <div className="grid-frame">
+        <div className="paint-grid" role="grid" aria-label="Group availability heatmap">
+          <div className="time-col" aria-hidden>
+            {labels.map((label, i) => (
+              <div className="time-label" key={`${label}-${i}`}>
+                {label}
+              </div>
+            ))}
+          </div>
+          <div className="cells">
+            {Array.from({ length: perDay }, (_, slotInDay) => {
+              const index = dayIndex * perDay + slotInDay
+              const count = counts[index] ?? 0
+              const selected = selectedSlot === index
+              const { free, busy } = whoIsFree(event, respondents, index)
+              return (
+                <button
+                  key={slotInDay}
+                  type="button"
+                  role="gridcell"
+                  className={`cell ${heatClass(count, total)}${selected ? ' selected' : ''}`}
+                  aria-label={`${labels[slotInDay]}, ${count} of ${total} free`}
+                  title={
+                    total
+                      ? `Free: ${free.join(', ') || '—'} · Busy: ${busy.join(', ') || '—'}`
+                      : 'Waiting on friends…'
+                  }
+                  onClick={() => onSelectSlot(index)}
+                >
+                  <span className="count">{total ? count : ''}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
     </div>

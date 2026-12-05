@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS events (
   start_hour INTEGER NOT NULL,
   end_hour INTEGER NOT NULL,
   slot_minutes INTEGER NOT NULL DEFAULT 30,
+  availability_mode TEXT NOT NULL DEFAULT 'hours',
   timezone TEXT NOT NULL,
   preferred_window_slots INTEGER,
   created_at TEXT NOT NULL,
@@ -16,6 +17,9 @@ CREATE TABLE IF NOT EXISTS events (
   locked_at TEXT,
   requires_passphrase INTEGER NOT NULL DEFAULT 0
 );
+
+-- Existing D1 databases created before days mode:
+-- ALTER TABLE events ADD COLUMN availability_mode TEXT NOT NULL DEFAULT 'hours';
 
 CREATE TABLE IF NOT EXISTS respondents (
   id TEXT PRIMARY KEY,

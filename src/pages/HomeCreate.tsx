@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { store, usingMockStore } from '../api/client'
-import type { SlotMinutes } from '../domain/types'
+import type { AvailabilityMode, SlotMinutes } from '../domain/types'
 
 function todayISO(): string {
   const d = new Date()
@@ -21,7 +21,7 @@ function enumerateDates(start: string, end: string): string[] {
   if (!start || !end || end < start) return []
   const out: string[] = []
   let cur = start
-  while (cur <= end && out.length < 21) {
+  while (cur <= end && out.length < 28) {
     out.push(cur)
     cur = addDaysISO(cur, 1)
   }
@@ -32,6 +32,7 @@ export function HomeCreate() {
   const navigate = useNavigate()
   const browserTz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto', [])
   const [title, setTitle] = useState('')
+  const [mode, setMode] = useState<AvailabilityMode>('hours')
   const [startDate, setStartDate] = useState(todayISO())
   const [endDate, setEndDate] = useState(addDaysISO(todayISO(), 2))
   const [startHour, setStartHour] = useState(10)
@@ -44,6 +45,17 @@ export function HomeCreate() {
 
   const dates = enumerateDates(startDate, endDate)
 
+  function setAvailabilityMode(next: AvailabilityMode) {
+    setMode(next)
+    if (next === 'days') {
+      setStartDate(todayISO())
+      setEndDate(addDaysISO(todayISO(), 13))
+    } else {
+      setStartDate(todayISO())
+      setEndDate(addDaysISO(todayISO(), 2))
+    }
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
@@ -52,10 +64,10 @@ export function HomeCreate() {
       return
     }
     if (!dates.length) {
-      setError('Pick a date range (up to 21 days).')
+      setError(mode === 'days' ? 'Pick a date range (up to 28 days).' : 'Pick a date range (up to 28 days).')
       return
     }
-    if (endHour <= startHour) {
+    if (mode === 'hours' && endHour <= startHour) {
       setError('Latest hour must be after earliest.')
       return
     }
@@ -64,11 +76,12 @@ export function HomeCreate() {
       const snap = await store.createEvent({
         title,
         dates,
-        startHour,
-        endHour,
-        slotMinutes,
+        startHour: mode === 'days' ? 0 : startHour,
+        endHour: mode === 'days' ? 24 : endHour,
+        slotMinutes: mode === 'days' ? 30 : slotMinutes,
+        availabilityMode: mode,
         timezone,
-        preferredWindowSlots: Math.round(120 / slotMinutes),
+        preferredWindowSlots: mode === 'days' ? 1 : Math.round(120 / slotMinutes),
         passphrase: passphrase.trim() || undefined,
       })
       navigate(`/e/${snap.event.id}?fresh=1`)
@@ -99,6 +112,33 @@ export function HomeCreate() {
           />
         </div>
 
+        <div className="field">
+          <span className="visually-hidden">Availability mode</span>
+          <div className="mode-toggle" role="group" aria-label="Availability mode">
+            <button
+              type="button"
+              className={mode === 'hours' ? 'active' : ''}
+              aria-pressed={mode === 'hours'}
+              onClick={() => setAvailabilityMode('hours')}
+            >
+              Hours
+            </button>
+            <button
+              type="button"
+              className={mode === 'days' ? 'active' : ''}
+              aria-pressed={mode === 'days'}
+              onClick={() => setAvailabilityMode('days')}
+            >
+              Days
+            </button>
+            <p className="hint">
+              {mode === 'days'
+                ? 'Which days over the next few weeks? Whole-day free/busy for meetups.'
+                : 'Classic 30-min grid — paint when you are free each day.'}
+            </p>
+          </div>
+        </div>
+
         <div className="row">
           <div className="field">
             <label htmlFor="startDate">From</label>
@@ -110,44 +150,61 @@ export function HomeCreate() {
           </div>
         </div>
 
-        <div className="row">
-          <div className="field">
-            <label htmlFor="startHour">No earlier than</label>
-            <select id="startHour" value={startHour} onChange={(e) => setStartHour(Number(e.target.value))}>
-              {Array.from({ length: 24 }, (_, h) => (
-                <option key={h} value={h}>
-                  {formatHour(h)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="endHour">No later than</label>
-            <select id="endHour" value={endHour} onChange={(e) => setEndHour(Number(e.target.value))}>
-              {Array.from({ length: 24 }, (_, h) => (
-                <option key={h + 1} value={h + 1}>
-                  {formatHour(h + 1)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        {mode === 'hours' ? (
+          <>
+            <div className="row">
+              <div className="field">
+                <label htmlFor="startHour">No earlier than</label>
+                <select id="startHour" value={startHour} onChange={(e) => setStartHour(Number(e.target.value))}>
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <option key={h} value={h}>
+                      {formatHour(h)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="endHour">No later than</label>
+                <select id="endHour" value={endHour} onChange={(e) => setEndHour(Number(e.target.value))}>
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <option key={h + 1} value={h + 1}>
+                      {formatHour(h + 1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-        <div className="row">
+            <div className="row">
+              <div className="field">
+                <label htmlFor="slots">Slot size</label>
+                <select
+                  id="slots"
+                  value={slotMinutes}
+                  onChange={(e) => setSlotMinutes(Number(e.target.value) as SlotMinutes)}
+                >
+                  <option value={30}>30 minutes</option>
+                  <option value={15}>15 minutes</option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="tz">Timezone</label>
+                <input id="tz" value={timezone} onChange={(e) => setTimezone(e.target.value)} list="tz-list" />
+                <datalist id="tz-list">
+                  <option value={browserTz} />
+                  <option value="America/Toronto" />
+                  <option value="America/New_York" />
+                  <option value="America/Los_Angeles" />
+                  <option value="Europe/London" />
+                  <option value="UTC" />
+                </datalist>
+              </div>
+            </div>
+          </>
+        ) : (
           <div className="field">
-            <label htmlFor="slots">Slot size</label>
-            <select
-              id="slots"
-              value={slotMinutes}
-              onChange={(e) => setSlotMinutes(Number(e.target.value) as SlotMinutes)}
-            >
-              <option value={30}>30 minutes</option>
-              <option value={15}>15 minutes</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="tz">Timezone</label>
-            <input id="tz" value={timezone} onChange={(e) => setTimezone(e.target.value)} list="tz-list" />
+            <label htmlFor="tz-days">Timezone</label>
+            <input id="tz-days" value={timezone} onChange={(e) => setTimezone(e.target.value)} list="tz-list" />
             <datalist id="tz-list">
               <option value={browserTz} />
               <option value="America/Toronto" />
@@ -157,7 +214,7 @@ export function HomeCreate() {
               <option value="UTC" />
             </datalist>
           </div>
-        </div>
+        )}
 
         <div className="field">
           <label htmlFor="pass">Optional edit passphrase</label>
@@ -179,7 +236,9 @@ export function HomeCreate() {
           <p className="muted">Local mock store — no Cloudflare needed for this demo.</p>
         ) : null}
         <p className="muted">
-          <Link to="/mockups">Browse scrapbook / chalk UI mockups →</Link>
+          <Link className="scrap-link" to="/mockups">
+            Browse scrapbook / chalk UI mockups →
+          </Link>
         </p>
       </form>
     </div>

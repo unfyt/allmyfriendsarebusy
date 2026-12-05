@@ -9,6 +9,7 @@ export interface Env {
 }
 
 type SlotMinutes = 15 | 30
+type AvailabilityMode = 'hours' | 'days'
 
 interface CreateBody {
   title: string
@@ -16,6 +17,7 @@ interface CreateBody {
   startHour: number
   endHour: number
   slotMinutes?: SlotMinutes
+  availabilityMode?: AvailabilityMode
   timezone: string
   preferredWindowSlots?: number
   passphrase?: string
@@ -88,6 +90,8 @@ async function loadSnapshot(db: D1Database, eventId: string) {
     .bind(eventId)
     .all()
 
+  const mode = eventRow.availability_mode === 'days' ? 'days' : 'hours'
+
   return {
     event: {
       id: eventRow.id,
@@ -96,6 +100,7 @@ async function loadSnapshot(db: D1Database, eventId: string) {
       startHour: eventRow.start_hour,
       endHour: eventRow.end_hour,
       slotMinutes: eventRow.slot_minutes,
+      availabilityMode: mode,
       timezone: eventRow.timezone,
       preferredWindowSlots: eventRow.preferred_window_slots ?? undefined,
       createdAt: eventRow.created_at,
@@ -131,16 +136,17 @@ export default {
         if (!body.title?.trim() || !body.dates?.length || !body.timezone) {
           return json({ error: 'Invalid create payload' }, 400, cors)
         }
-        if (body.dates.length > 21) return json({ error: 'Too many dates' }, 400, cors)
+        if (body.dates.length > 28) return json({ error: 'Too many dates' }, 400, cors)
         const id = makeId()
         const now = new Date()
         const expires = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000)
         const requires = Boolean(body.passphrase?.trim())
+        const availabilityMode = body.availabilityMode === 'days' ? 'days' : 'hours'
         await env.DB.prepare(
           `INSERT INTO events (
-            id, title, dates_json, start_hour, end_hour, slot_minutes, timezone,
+            id, title, dates_json, start_hour, end_hour, slot_minutes, availability_mode, timezone,
             preferred_window_slots, created_at, expires_at, requires_passphrase
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
           .bind(
             id,
@@ -149,6 +155,7 @@ export default {
             body.startHour,
             body.endHour,
             body.slotMinutes ?? 30,
+            availabilityMode,
             body.timezone,
             body.preferredWindowSlots ?? null,
             now.toISOString(),
