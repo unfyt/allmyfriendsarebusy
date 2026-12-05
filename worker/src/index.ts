@@ -34,6 +34,7 @@ interface LockBody {
 }
 
 const ALPHABET = '23456789abcdefghijkmnopqrstuvwxyz'
+const SHORT_CODE_LEN = 6
 
 function json(data: unknown, status = 200, cors = '*'): Response {
   return new Response(JSON.stringify(data), {
@@ -62,6 +63,18 @@ function makeId(bytes = 12): string {
   return out
 }
 
+function makeShortCode(length = SHORT_CODE_LEN): string {
+  const buf = new Uint8Array(length)
+  crypto.getRandomValues(buf)
+  let out = ''
+  for (const b of buf) out += ALPHABET[b % ALPHABET.length]
+  return out
+}
+
+function normalizeShortCode(code: string): string {
+  return code.trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, SHORT_CODE_LEN)
+}
+
 async function hashPassphrase(passphrase: string): Promise<string> {
   if (!passphrase) return ''
   const data = new TextEncoder().encode(passphrase)
@@ -74,6 +87,15 @@ async function hashPassphrase(passphrase: string): Promise<string> {
 
 function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').slice(0, 40)
+}
+
+async function allocateShortCode(db: D1Database): Promise<string> {
+  for (let i = 0; i < 32; i++) {
+    const code = makeShortCode()
+    const hit = await db.prepare('SELECT id FROM events WHERE short_code = ?').bind(code).first()
+    if (!hit) return code
+  }
+  throw new Error('Could not allocate join code')
 }
 
 async function loadSnapshot(db: D1Database, eventId: string) {
@@ -91,10 +113,12 @@ async function loadSnapshot(db: D1Database, eventId: string) {
     .all()
 
   const mode = eventRow.availability_mode === 'days' ? 'days' : 'hours'
+  const shortCode = String(eventRow.short_code ?? '')
 
   return {
     event: {
       id: eventRow.id,
+      shortCode,
       title: eventRow.title,
       dates: JSON.parse(String(eventRow.dates_json)),
       startHour: eventRow.start_hour,
@@ -138,18 +162,20 @@ export default {
         }
         if (body.dates.length > 28) return json({ error: 'Too many dates' }, 400, cors)
         const id = makeId()
+        const shortCode = await allocateShortCode(env.DB)
         const now = new Date()
         const expires = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000)
         const requires = Boolean(body.passphrase?.trim())
         const availabilityMode = body.availabilityMode === 'days' ? 'days' : 'hours'
         await env.DB.prepare(
           `INSERT INTO events (
-            id, title, dates_json, start_hour, end_hour, slot_minutes, availability_mode, timezone,
+            id, short_code, title, dates_json, start_hour, end_hour, slot_minutes, availability_mode, timezone,
             preferred_window_slots, created_at, expires_at, requires_passphrase
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
           .bind(
             id,
+            shortCode,
             body.title.trim().slice(0, 80),
             JSON.stringify([...body.dates].sort()),
             body.startHour,
@@ -165,6 +191,17 @@ export default {
           .run()
         const snap = await loadSnapshot(env.DB, id)
         return json(snap, 201, cors)
+      }
+
+      const codeMatch = path.match(/^\/api\/events\/code\/([^/]+)$/)
+      if (req.method === 'GET' && codeMatch) {
+        const code = normalizeShortCode(decodeURIComponent(codeMatch[1]!))
+        if (code.length !== SHORT_CODE_LEN) return json({ error: 'Not found' }, 404, cors)
+        const row = await env.DB.prepare('SELECT id FROM events WHERE short_code = ?').bind(code).first<{ id: string }>()
+        if (!row) return json({ error: 'Not found' }, 404, cors)
+        const snap = await loadSnapshot(env.DB, row.id)
+        if (!snap) return json({ error: 'Not found' }, 404, cors)
+        return json(snap, 200, cors)
       }
 
       const getMatch = path.match(/^\/api\/events\/([^/]+)$/)

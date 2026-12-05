@@ -7,6 +7,8 @@ export type AvailabilityMode = 'hours' | 'days'
 export interface EventConfig {
   id: string
   title: string
+  /** 6-char alphanumeric join code (verbal / typed entry) */
+  shortCode: string
   /** YYYY-MM-DD dates in the event timezone calendar */
   dates: string[]
   /** Inclusive hour start (0–23) in event TZ — ignored in days mode */

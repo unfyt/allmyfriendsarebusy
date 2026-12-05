@@ -1,4 +1,4 @@
-import { hashPassphrase, makeEventId, normalizeDisplayName } from '../domain/ids'
+import { hashPassphrase, makeEventId, makeShortCode, normalizeDisplayName, normalizeShortCode } from '../domain/ids'
 import { emptyBitset, bitsToBase64url, totalSlots } from '../domain/slots'
 import type {
   CreateEventInput,
@@ -31,21 +31,51 @@ function save(db: Db): void {
   localStorage.setItem(KEY, JSON.stringify(db))
 }
 
-function normalizeEvent(event: EventConfig): EventConfig {
+function ensureShortCode(event: EventConfig, db: Db): EventConfig {
+  if (event.shortCode) return event
+  let code = makeShortCode()
+  const used = new Set(
+    Object.values(db.events)
+      .map((e) => e.shortCode)
+      .filter(Boolean),
+  )
+  let tries = 0
+  while (used.has(code) && tries < 20) {
+    code = makeShortCode()
+    tries += 1
+  }
+  const next = { ...event, shortCode: code }
+  db.events[event.id] = next
+  return next
+}
+
+function normalizeEvent(event: EventConfig, db: Db): EventConfig {
+  const withCode = ensureShortCode(event, db)
   return {
-    ...event,
-    availabilityMode: event.availabilityMode === 'days' ? 'days' : 'hours',
+    ...withCode,
+    availabilityMode: withCode.availabilityMode === 'days' ? 'days' : 'hours',
   }
 }
 
 function snapshot(db: Db, eventId: string): EventSnapshot | null {
   const event = db.events[eventId]
   if (!event) return null
-  return { event: normalizeEvent(event), respondents: db.respondents[eventId] ?? [] }
+  const normalized = normalizeEvent(event, db)
+  save(db)
+  return { event: normalized, respondents: db.respondents[eventId] ?? [] }
 }
 
 function sameName(a: string, b: string): boolean {
   return a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0
+}
+
+function allocateShortCode(db: Db): string {
+  const used = new Set(Object.values(db.events).map((e) => e.shortCode).filter(Boolean))
+  for (let i = 0; i < 32; i++) {
+    const code = makeShortCode()
+    if (!used.has(code)) return code
+  }
+  return makeShortCode() + makeShortCode().slice(0, 2)
 }
 
 export class MockEventStore implements EventStore {
@@ -56,6 +86,7 @@ export class MockEventStore implements EventStore {
     const expires = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000)
     const event: EventConfig = {
       id,
+      shortCode: allocateShortCode(db),
       title: input.title.trim().slice(0, 80) || 'hang',
       dates: [...input.dates].sort(),
       startHour: input.startHour,
@@ -78,6 +109,15 @@ export class MockEventStore implements EventStore {
 
   async getEvent(eventId: string): Promise<EventSnapshot | null> {
     return snapshot(load(), eventId)
+  }
+
+  async getEventByCode(shortCode: string): Promise<EventSnapshot | null> {
+    const code = normalizeShortCode(shortCode)
+    if (!code) return null
+    const db = load()
+    const event = Object.values(db.events).find((e) => normalizeShortCode(e.shortCode || '') === code)
+    if (!event) return null
+    return snapshot(db, event.id)
   }
 
   async upsertAvailability(input: UpsertAvailabilityInput): Promise<EventSnapshot> {

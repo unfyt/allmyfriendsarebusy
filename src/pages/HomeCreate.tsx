@@ -1,6 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { store, usingMockStore } from '../api/client'
+import { isShortCode, normalizeShortCode } from '../domain/ids'
+import { resetDocumentMeta } from '../domain/meta'
 import type { AvailabilityMode, SlotMinutes } from '../domain/types'
 
 function todayISO(): string {
@@ -42,8 +44,15 @@ export function HomeCreate() {
   const [passphrase, setPassphrase] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [joinCode, setJoinCode] = useState('')
+  const [joinBusy, setJoinBusy] = useState(false)
+  const [joinError, setJoinError] = useState('')
 
   const dates = enumerateDates(startDate, endDate)
+
+  useEffect(() => {
+    resetDocumentMeta()
+  }, [])
 
   function setAvailabilityMode(next: AvailabilityMode) {
     setMode(next)
@@ -53,6 +62,29 @@ export function HomeCreate() {
     } else {
       setStartDate(todayISO())
       setEndDate(addDaysISO(todayISO(), 2))
+    }
+  }
+
+  async function onJoin(e: FormEvent) {
+    e.preventDefault()
+    setJoinError('')
+    const code = normalizeShortCode(joinCode)
+    if (!isShortCode(code)) {
+      setJoinError('Enter the 6-character hang code.')
+      return
+    }
+    setJoinBusy(true)
+    try {
+      const snap = await store.getEventByCode(code)
+      if (!snap) {
+        setJoinError('No hang with that code.')
+        return
+      }
+      navigate(`/e/${snap.event.id}`)
+    } catch (err) {
+      setJoinError(err instanceof Error ? err.message : 'Could not join')
+    } finally {
+      setJoinBusy(false)
     }
   }
 
@@ -96,8 +128,27 @@ export function HomeCreate() {
     <div className="hero">
       <div>
         <h1 className="brand">allmyfriendsarebusy</h1>
-        <p className="lede">when2meet, finally designed for your phone.</p>
       </div>
+
+      <form className="stack sheet join-sheet" onSubmit={onJoin}>
+        <div className="field">
+          <label htmlFor="joinCode">Got a code?</label>
+          <input
+            id="joinCode"
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value)}
+            placeholder="6-character hang code"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={8}
+            inputMode="text"
+          />
+        </div>
+        {joinError ? <p className="error">{joinError}</p> : null}
+        <button className="btn secondary" type="submit" disabled={joinBusy}>
+          {joinBusy ? 'Looking…' : 'Join hang'}
+        </button>
+      </form>
 
       <form className="stack sheet" onSubmit={onSubmit}>
         <div className="field">
@@ -220,11 +271,12 @@ export function HomeCreate() {
           <label htmlFor="pass">Optional edit passphrase</label>
           <input
             id="pass"
-            type="password"
+            type="text"
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
             placeholder="Friends need this to change a name later"
-            autoComplete="new-password"
+            autoComplete="off"
+            spellCheck={false}
           />
         </div>
 

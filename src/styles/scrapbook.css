@@ -76,8 +76,45 @@ textarea {
   width: var(--col-width);
   margin: 0 auto;
   min-height: 100dvh;
-  padding: 1.15rem 1rem 3rem;
+  padding: 2.65rem 1rem 3rem;
   position: relative;
+}
+
+.name-chip {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+  z-index: 8;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 0.35rem 0.7rem;
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 1px 1px 0 var(--shadow);
+  transform: rotate(1.2deg);
+  max-width: 9.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name-chip--edit {
+  padding: 0;
+  max-width: 11rem;
+}
+
+.name-chip--edit input {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  background: var(--input);
+  border-radius: 2px;
+  padding: 0.35rem 0.55rem;
+  color: var(--ink);
+  font: inherit;
 }
 
 .brand {
@@ -110,13 +147,16 @@ textarea {
 }
 
 .hero {
-  min-height: calc(100dvh - 2.5rem);
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 1.35rem;
+  justify-content: flex-start;
+  gap: 1.1rem;
   padding-bottom: 1.25rem;
   position: relative;
+}
+
+.join-sheet {
+  transform: rotate(0.8deg);
 }
 
 @keyframes drift-in {

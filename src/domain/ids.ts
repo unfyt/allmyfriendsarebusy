@@ -1,4 +1,6 @@
 const ALPHABET = '23456789abcdefghijkmnopqrstuvwxyz'
+/** Short join codes — same alphabet, fixed length for verbal / typed entry. */
+const SHORT_CODE_LEN = 6
 
 /** Unguessable-ish URL id (no accounts; secrecy is the ACL). */
 export function makeEventId(bytes = 12): string {
@@ -7,6 +9,24 @@ export function makeEventId(bytes = 12): string {
   let out = ''
   for (const b of buf) out += ALPHABET[b % ALPHABET.length]
   return out
+}
+
+/** 6-char alphanumeric join code (excludes ambiguous 0/O/1/l). */
+export function makeShortCode(length = SHORT_CODE_LEN): string {
+  const buf = new Uint8Array(length)
+  crypto.getRandomValues(buf)
+  let out = ''
+  for (const b of buf) out += ALPHABET[b % ALPHABET.length]
+  return out
+}
+
+export function normalizeShortCode(code: string): string {
+  return code.trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, SHORT_CODE_LEN)
+}
+
+export function isShortCode(code: string): boolean {
+  const n = normalizeShortCode(code)
+  return n.length === SHORT_CODE_LEN
 }
 
 export async function hashPassphrase(passphrase: string): Promise<string> {
