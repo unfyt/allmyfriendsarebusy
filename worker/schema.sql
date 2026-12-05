@@ -3,6 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS events (
   id TEXT PRIMARY KEY,
+  short_code TEXT NOT NULL,
   title TEXT NOT NULL,
   dates_json TEXT NOT NULL,
   start_hour INTEGER NOT NULL,
@@ -21,6 +22,11 @@ CREATE TABLE IF NOT EXISTS events (
 -- Existing D1 databases created before days mode:
 -- ALTER TABLE events ADD COLUMN availability_mode TEXT NOT NULL DEFAULT 'hours';
 
+-- Existing D1 databases created before join-by-code:
+-- ALTER TABLE events ADD COLUMN short_code TEXT;
+-- UPDATE events SET short_code = lower(substr(hex(randomblob(4)), 1, 6)) WHERE short_code IS NULL OR short_code = '';
+-- CREATE UNIQUE INDEX IF NOT EXISTS idx_events_short_code ON events(short_code);
+
 CREATE TABLE IF NOT EXISTS respondents (
   id TEXT PRIMARY KEY,
   event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -31,5 +37,6 @@ CREATE TABLE IF NOT EXISTS respondents (
   UNIQUE (event_id, display_name)
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_short_code ON events(short_code);
 CREATE INDEX IF NOT EXISTS idx_respondents_event ON respondents(event_id);
 CREATE INDEX IF NOT EXISTS idx_events_expires ON events(expires_at);

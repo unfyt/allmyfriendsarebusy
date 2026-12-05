@@ -1,6 +1,6 @@
 # allmyfriendsarebusy
 
-Mobile-first group **free/busy heatmap** — when2meet’s job, Partiful taste. Not RSVP.
+Mobile-first group **free/busy heatmap** for getting busy friends together. Not RSVP.
 
 Brand is lowercase **allmyfriendsarebusy**. Production UI is **Variant B3** (coral stamp + slate ink scrapbook). Hosts pick **Hours** (30-min grid) or **Days** (whole-day meetup availability), then **lock** and export **`.ics`** + copy an announcement.
 
@@ -24,6 +24,12 @@ npm run preview  # serve dist locally
 
 1. **Hours** — Create with Hours selected → paint 30-min cells → group heatmap → lock a window.  
 2. **Days** — Create with Days selected (defaults to ~2 weeks) → paint calendar day chips / drag ranges → day-level heatmap + ranked best days → lock.
+
+## Share previews (Open Graph)
+
+Static tags in `index.html` + scrapbook image `public/og-scrapbook.jpg`.
+Live crawlers read the static title **allmyfriendsarebusy** and that image.
+On `/e/:id`, the SPA updates `document.title` / `og:title` to the hang name for browsers; true per-event crawler previews need SSR (not available on plain GitHub Pages).
 
 ## GitHub Pages base path
 
@@ -62,21 +68,36 @@ VITE_API_BASE=https://allmyfriendsarebusy-api.<you>.workers.dev npm run build
 
 API surface:
 
-- `POST /api/events` — create (`availabilityMode`: `hours` | `days`)
-- `GET /api/events/:id` — snapshot (poll ~5–10s while tab visible)
+- `POST /api/events` — create (`availabilityMode`: `hours` | `days`; assigns 6-char `shortCode`)
+- `GET /api/events/:id` — snapshot by long id (poll ~5–10s while tab visible)
+- `GET /api/events/code/:code` — snapshot by 6-char join code
 - `PUT /api/events/:id/availability` — upsert paint bitset
 - `POST /api/events/:id/lock` — finalize slot / day
 
-Schema: `worker/schema.sql` (`availability_mode` column).
+Schema: `worker/schema.sql` (`availability_mode`, `short_code`).
+
+### D1 migration (join codes)
+
+If the D1 database already exists without `short_code`, run:
+
+```sql
+ALTER TABLE events ADD COLUMN short_code TEXT;
+UPDATE events SET short_code = lower(substr(hex(randomblob(4)), 1, 6))
+  WHERE short_code IS NULL OR short_code = '';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_short_code ON events(short_code);
+```
+
+Then redeploy the Worker (`cd worker && npm run deploy`).
 
 ## Product loop
 
 1. **Create** — title, Hours/Days mode, date range, (hours: daily window), timezone  
-2. **Share** — secret link (`/e/:id`)  
-3. **Name** — display name + optional passphrase  
-4. **Paint** — hours grid or day calendar chips (scroll vs paint separated)  
-5. **Heatmap / best times|days** — overlap counts + ranked windows  
-6. **Lock** — announcement text + `.ics` (all-day for Days mode)
+2. **Share** — secret link (`/allmyfriendsarebusy/e/:id`) + 6-char join code  
+3. **Join** — home “Got a code?” or open the long URL  
+4. **Name** — display name (remembered) + optional readable passphrase  
+5. **Paint** — hours grid or day calendar chips (scroll vs paint separated)  
+6. **Heatmap / best times|days** — overlap counts + ranked windows  
+7. **Lock** — announcement text + `.ics` (all-day for Days mode)
 
 ## Out of scope (v1)
 

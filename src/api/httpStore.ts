@@ -45,6 +45,15 @@ export class HttpEventStore implements EventStore {
     }
   }
 
+  async getEventByCode(shortCode: string): Promise<EventSnapshot | null> {
+    try {
+      return await this.req<EventSnapshot>(`/api/events/code/${encodeURIComponent(shortCode)}`)
+    } catch (err) {
+      if (err instanceof Error && /404|Not found/i.test(err.message)) return null
+      throw err
+    }
+  }
+
   upsertAvailability(input: UpsertAvailabilityInput): Promise<EventSnapshot> {
     return this.req(`/api/events/${encodeURIComponent(input.eventId)}/availability`, {
       method: 'PUT',

@@ -7,6 +7,7 @@ import { DayPaintGrid } from '../components/DayPaintGrid'
 import { HeatmapGrid } from '../components/HeatmapGrid'
 import { PaintGrid } from '../components/PaintGrid'
 import { rankBestWindows, whoIsFree } from '../domain/bestWindows'
+import { loadDisplayName, saveDisplayName } from '../domain/displayName'
 import { announcementText, buildIcs, downloadIcs } from '../domain/ics'
 import { normalizeDisplayName } from '../domain/ids'
 import {
@@ -20,7 +21,9 @@ import {
   splitSlotIndex,
   totalSlots,
 } from '../domain/slots'
+import { setDocumentMeta } from '../domain/meta'
 import type { EventSnapshot } from '../domain/types'
+import { eventShareUrl } from '../domain/urls'
 
 type Phase = 'loading' | 'share' | 'name' | 'paint' | 'error'
 
@@ -35,7 +38,7 @@ export function EventPage() {
   const [snap, setSnap] = useState<EventSnapshot | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState('')
-  const [name, setName] = useState('')
+  const [name, setName] = useState(() => loadDisplayName())
   const [passphrase, setPassphrase] = useState('')
   const [dayIndex, setDayIndex] = useState(0)
   const [bits, setBits] = useState<Uint8Array>(() => emptyBitset(0))
@@ -118,12 +121,18 @@ export function EventPage() {
     setBits(mine ? bitsFromBase64url(mine.freeBits, Math.ceil(n / 8)) : emptyBitset(n))
   }, [snap?.event.id, phase, name]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shareUrl = useMemo(() => {
-    const url = new URL(window.location.href)
-    url.search = ''
-    url.hash = ''
-    return url.toString()
-  }, [eventId])
+  const shareUrl = useMemo(() => eventShareUrl(eventId), [eventId])
+
+  useEffect(() => {
+    if (!snap) return
+    const title = snap.event.title?.trim() || 'Hang'
+    const modeLabel = snap.event.availabilityMode === 'days' ? 'days' : 'hours'
+    setDocumentMeta({
+      title,
+      description: `When are you free for ${title}? Paint your ${modeLabel} on allmyfriendsarebusy.`,
+      url: shareUrl,
+    })
+  }, [snap, shareUrl])
 
   const best = useMemo(
     () => (snap ? rankBestWindows(snap.event, snap.respondents, 3) : []),
@@ -168,6 +177,8 @@ export function EventPage() {
       IDENTITY_KEY + eventId,
       JSON.stringify({ name: cleaned, passphrase: passphrase.trim() || undefined }),
     )
+    saveDisplayName(cleaned)
+    window.dispatchEvent(new Event('amfab:display-name'))
     setName(cleaned)
     setError('')
     setPhase('paint')
@@ -287,6 +298,18 @@ export function EventPage() {
           <h2>Share the link</h2>
           <p className="muted">Drop it in the group chat. That&apos;s the whole invite.</p>
           <input readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
+          {snap.event.shortCode ? (
+            <div className="field">
+              <label htmlFor="shortCode">Or join code</label>
+              <input
+                id="shortCode"
+                readOnly
+                value={snap.event.shortCode}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <p className="muted">Friends can type this on the home screen.</p>
+            </div>
+          ) : null}
           <div className="row">
             <button type="button" className="btn" onClick={() => void copyLink()}>
               {copied ? 'Copied' : 'Copy link'}
@@ -329,10 +352,11 @@ export function EventPage() {
             </label>
             <input
               id="pass"
-              type="password"
+              type="text"
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
-              autoComplete="current-password"
+              autoComplete="off"
+              spellCheck={false}
             />
           </div>
           {error ? <p className="error">{error}</p> : null}
