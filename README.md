@@ -27,9 +27,17 @@ npm run preview  # serve dist locally
 
 ## Share previews (Open Graph)
 
-Static tags in `index.html` + scrapbook image `public/og-scrapbook.jpg`.
-Live crawlers read the static title **allmyfriendsarebusy** and that image.
-On `/e/:id`, the SPA updates `document.title` / `og:title` to the hang name for browsers; true per-event crawler previews need SSR (not available on plain GitHub Pages).
+Static tags in `index.html` + scrapbook image `public/og-scrapbook.jpg` (absolute URLs on `https://unfyt.github.io/allmyfriendsarebusy/…`).
+Live crawlers read the static title **allmyfriendsarebusy**, brand description, `twitter:card=summary_large_image`, and that image.
+
+Deep links (`/e/:id`) on GitHub Pages would otherwise hit the default “Page not found” HTML (no OG tags). The Vite build copies `index.html` → `dist/404.html` so project Pages serves the SPA (same branded meta) for unknown paths. Browsers still get client-updated `document.title` / `og:title` after load; true per-event crawler titles need SSR (not available on plain GitHub Pages).
+
+Messengers cache OG aggressively. To re-check after a deploy:
+
+- Slack: paste the URL in [https://app.slack.com/block-kit-builder](https://app.slack.com/block-kit-builder) is not enough — use “unfurl” by pasting in a DM, or append a harmless query (`?v=2`) once.
+- Facebook/Meta: [Sharing Debugger](https://developers.facebook.com/tools/debug/) → scrape again.
+- Twitter/X: [Card Validator](https://cards-dev.twitter.com/validator) (or paste in a draft).
+- iMessage/WhatsApp: often need a fresh URL (`?v=…`) or wait; there is no public purge UI.
 
 ## GitHub Pages base path
 
