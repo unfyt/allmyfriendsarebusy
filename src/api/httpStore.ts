@@ -1,0 +1,61 @@
+import type {
+  CreateEventInput,
+  EventSnapshot,
+  LockEventInput,
+  UpsertAvailabilityInput,
+} from '../domain/types'
+import type { EventStore } from './store'
+
+/**
+ * Cloudflare Worker client. Used when VITE_API_BASE is set.
+ * Local `npm run dev` uses the mock store instead.
+ */
+export class HttpEventStore implements EventStore {
+  private readonly baseUrl: string
+
+  constructor(baseUrl: string) {
+    this.baseUrl = baseUrl
+  }
+
+  private async req<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      ...init,
+      headers: {
+        'content-type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    })
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string }
+      throw new Error(body.error || `HTTP ${res.status}`)
+    }
+    return res.json() as Promise<T>
+  }
+
+  createEvent(input: CreateEventInput): Promise<EventSnapshot> {
+    return this.req('/api/events', { method: 'POST', body: JSON.stringify(input) })
+  }
+
+  async getEvent(eventId: string): Promise<EventSnapshot | null> {
+    try {
+      return await this.req<EventSnapshot>(`/api/events/${encodeURIComponent(eventId)}`)
+    } catch (err) {
+      if (err instanceof Error && /404|Not found/i.test(err.message)) return null
+      throw err
+    }
+  }
+
+  upsertAvailability(input: UpsertAvailabilityInput): Promise<EventSnapshot> {
+    return this.req(`/api/events/${encodeURIComponent(input.eventId)}/availability`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    })
+  }
+
+  lockEvent(input: LockEventInput): Promise<EventSnapshot> {
+    return this.req(`/api/events/${encodeURIComponent(input.eventId)}/lock`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  }
+}

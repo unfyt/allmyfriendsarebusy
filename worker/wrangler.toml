@@ -1,0 +1,13 @@
+name = "allmyfriendsarebusy-api"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+# Create with: wrangler d1 create amfab
+[[d1_databases]]
+binding = "DB"
+database_name = "amfab"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+# Optional CORS origin allowlist (comma-separated). Empty = allow all (dev).
+CORS_ORIGIN = ""
