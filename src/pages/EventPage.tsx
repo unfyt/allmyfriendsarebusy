@@ -22,6 +22,7 @@ import {
   totalSlots,
 } from '../domain/slots'
 import { setDocumentMeta } from '../domain/meta'
+import { rememberRecentHang } from '../domain/recentHangs'
 import type { EventSnapshot } from '../domain/types'
 import { eventShareUrl } from '../domain/urls'
 
@@ -133,6 +134,15 @@ export function EventPage() {
       url: shareUrl,
     })
   }, [snap, shareUrl])
+
+  useEffect(() => {
+    if (!snap) return
+    rememberRecentHang({
+      id: snap.event.id,
+      title: snap.event.title?.trim() || 'Hang',
+      code: snap.event.shortCode,
+    })
+  }, [snap?.event.id, snap?.event.title, snap?.event.shortCode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const best = useMemo(
     () => (snap ? rankBestWindows(snap.event, snap.respondents, 3) : []),

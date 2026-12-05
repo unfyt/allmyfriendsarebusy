@@ -159,6 +159,87 @@ textarea {
   transform: rotate(0.8deg);
 }
 
+.recent-hangs {
+  margin-top: 0.15rem;
+  animation: pop-in 380ms ease-out both;
+}
+
+.recent-hangs__toggle {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0.1rem 0;
+  margin: 0;
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transform: rotate(-0.4deg);
+}
+
+.recent-hangs__toggle:hover {
+  color: var(--mark);
+}
+
+.recent-hangs__list {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0.35rem 0 0;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.recent-hangs__link {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: var(--ink);
+  padding: 0.28rem 0.1rem;
+  border-radius: 2px;
+  transition: background 140ms ease, transform 140ms ease;
+}
+
+.recent-hangs__link:hover {
+  background: color-mix(in srgb, var(--washi) 10%, transparent);
+  transform: translateX(2px) rotate(-0.3deg);
+}
+
+.recent-hangs__code {
+  flex: 0 0 auto;
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: var(--washi);
+  min-width: 4.2rem;
+}
+
+.recent-hangs__title {
+  flex: 1 1 auto;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-hangs__empty {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  opacity: 0.75;
+}
+
 @keyframes drift-in {
   from {
     opacity: 0;
