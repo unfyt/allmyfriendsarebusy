@@ -34,7 +34,12 @@ Vite `base` defaults to `/allmyfriendsarebusy/` (repo Pages URL).
 | GitHub Pages (`user.github.io/allmyfriendsarebusy/`) | default / `VITE_BASE=/allmyfriendsarebusy/` |
 | Custom domain or root | `VITE_BASE=/` |
 
-Workflow: `.github/workflows/pages.yml` builds with the repo base and deploys on push to `main`. Enable **Settings → Pages → GitHub Actions** after merge.
+Workflow: `.github/workflows/pages.yml` builds with the repo base and deploys on push to `main`.
+
+**One-time owner click (required before the site is live):** open
+[Settings → Pages](https://github.com/unfyt/allmyfriendsarebusy/settings/pages) → under **Build and deployment → Source**, choose **GitHub Actions** → Save.
+Then re-run the failed **Deploy GitHub Pages** workflow (or push any commit to `main`). Expected URL:
+`https://unfyt.github.io/allmyfriendsarebusy/`
 
 ## Cloudflare Worker + D1 (optional multiplayer)
 
