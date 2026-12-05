@@ -6,8 +6,8 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "amfab"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "8b46cba8-ff54-4d73-9a56-356dae9148b8"
 
 [vars]
 # Optional CORS origin allowlist (comma-separated). Empty = allow all (dev).
-CORS_ORIGIN = ""
+CORS_ORIGIN = "https://unfyt.github.io"
