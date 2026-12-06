@@ -6,10 +6,13 @@
 export interface Env {
   DB: D1Database
   CORS_ORIGIN?: string
+  /** Optional kill switch — when "1" / "true", SMS stub refuses sends. */
+  SMS_KILL_SWITCH?: string
 }
 
 type SlotMinutes = 15 | 30
 type AvailabilityMode = 'hours' | 'days'
+type SmsKind = 'invite' | 'nudge' | 'locked'
 
 interface CreateBody {
   title: string
@@ -33,8 +36,16 @@ interface LockBody {
   slotIndex: number
 }
 
+interface CreateInviteBody {
+  displayName: string
+  phone: string
+  consent: boolean
+}
+
 const ALPHABET = '23456789abcdefghijkmnopqrstuvwxyz'
 const SHORT_CODE_LEN = 6
+/** Max SMS per phone+event across invite / nudge / locked. */
+const SMS_PER_PHONE_EVENT_CAP = 3
 
 function json(data: unknown, status = 200, cors = '*'): Response {
   return new Response(JSON.stringify(data), {
@@ -89,6 +100,25 @@ function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 40)
 }
 
+/**
+ * Normalize to E.164 for North America-first hangs.
+ * Accepts +1…, 1…, or 10-digit local; otherwise requires a leading +.
+ */
+function normalizePhoneE164(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const hasPlus = trimmed.startsWith('+')
+  const digits = trimmed.replace(/\D/g, '')
+  if (!digits) return null
+  if (hasPlus) {
+    if (digits.length < 8 || digits.length > 15) return null
+    return `+${digits}`
+  }
+  if (digits.length === 10) return `+1${digits}`
+  if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`
+  return null
+}
+
 async function allocateShortCode(db: D1Database): Promise<string> {
   for (let i = 0; i < 32; i++) {
     const code = makeShortCode()
@@ -135,6 +165,52 @@ async function loadSnapshot(db: D1Database, eventId: string) {
     },
     respondents: respondents.results ?? [],
   }
+}
+
+async function countSmsForPhoneEvent(db: D1Database, phoneE164: string, eventId: string): Promise<number> {
+  const row = await db
+    .prepare('SELECT COUNT(*) as n FROM sms_send_log WHERE phone_e164 = ? AND event_id = ?')
+    .bind(phoneE164, eventId)
+    .first<{ n: number }>()
+  return Number(row?.n ?? 0)
+}
+
+/**
+ * SMS send hook point — Twilio is NOT wired yet.
+ *
+ * Future call sites:
+ * 1. After invite create (kind: "invite")
+ * 2. Cron nudge when hang start approaches and invitee has no availability (kind: "nudge")
+ * 3. After lock finalize (kind: "locked")
+ *
+ * Hard caps before any real send: ≤3 per phone+event, STOP/opt-out, kill switch, ≤100/day.
+ */
+async function stubSendSms(
+  env: Env,
+  args: {
+    eventId: string
+    phoneE164: string
+    kind: SmsKind
+    inviteId?: string
+    bodyPreview?: string
+  },
+): Promise<{ queued: false; reason: string; smsCount: number }> {
+  if (env.SMS_KILL_SWITCH === '1' || env.SMS_KILL_SWITCH === 'true') {
+    const smsCount = await countSmsForPhoneEvent(env.DB, args.phoneE164, args.eventId)
+    return { queued: false, reason: 'kill_switch', smsCount }
+  }
+
+  const smsCount = await countSmsForPhoneEvent(env.DB, args.phoneE164, args.eventId)
+  if (smsCount >= SMS_PER_PHONE_EVENT_CAP) {
+    return { queued: false, reason: 'phone_event_cap', smsCount }
+  }
+
+  // Intentionally do not insert into sms_send_log until a real provider send succeeds.
+  // Hook: replace this return with Twilio REST + log row on success.
+  void args.bodyPreview
+  void args.inviteId
+  void args.kind
+  return { queued: false, reason: 'stubbed_no_twilio', smsCount }
 }
 
 export default {
@@ -202,6 +278,89 @@ export default {
         const snap = await loadSnapshot(env.DB, row.id)
         if (!snap) return json({ error: 'Not found' }, 404, cors)
         return json(snap, 200, cors)
+      }
+
+      const inviteCreateMatch = path.match(/^\/api\/events\/([^/]+)\/invites$/)
+      if (req.method === 'POST' && inviteCreateMatch) {
+        const eventId = decodeURIComponent(inviteCreateMatch[1]!)
+        const body = (await req.json()) as CreateInviteBody
+        const eventExists = await env.DB.prepare('SELECT id, title FROM events WHERE id = ?')
+          .bind(eventId)
+          .first<{ id: string; title: string }>()
+        if (!eventExists) return json({ error: 'Not found' }, 404, cors)
+
+        const displayName = normalizeName(body.displayName ?? '')
+        if (!displayName) return json({ error: 'Name required' }, 400, cors)
+        if (!body.consent) return json({ error: 'Consent required to text about this hang' }, 400, cors)
+
+        const phoneE164 = normalizePhoneE164(body.phone ?? '')
+        if (!phoneE164) return json({ error: 'Valid phone required (E.164 / +1…)' }, 400, cors)
+
+        const id = makeId(10)
+        const token = makeId(16)
+        const createdAt = new Date().toISOString()
+        await env.DB.prepare(
+          `INSERT INTO invites (id, event_id, token, display_name, phone_e164, consent, status, created_at)
+           VALUES (?, ?, ?, ?, ?, 1, 'created', ?)`,
+        )
+          .bind(id, eventId, token, displayName, phoneE164, createdAt)
+          .run()
+
+        // Hook point: real Twilio send goes here later. Phone stays off the wire response.
+        const sms = await stubSendSms(env, {
+          eventId,
+          phoneE164,
+          kind: 'invite',
+          inviteId: id,
+          bodyPreview: `hey ${displayName} — invited you to let us know when ur available for ${eventExists.title}!`,
+        })
+
+        return json(
+          {
+            token,
+            displayName,
+            eventId,
+            status: 'created',
+            sms,
+          },
+          201,
+          cors,
+        )
+      }
+
+      const inviteGetMatch = path.match(/^\/api\/invites\/([^/]+)$/)
+      if (req.method === 'GET' && inviteGetMatch) {
+        const token = decodeURIComponent(inviteGetMatch[1]!).trim()
+        if (!token) return json({ error: 'Not found' }, 404, cors)
+        const row = await env.DB.prepare(
+          `SELECT token, display_name as displayName, event_id as eventId, status, created_at as createdAt
+           FROM invites WHERE token = ?`,
+        )
+          .bind(token)
+          .first<{
+            token: string
+            displayName: string
+            eventId: string
+            status: string
+            createdAt: string
+          }>()
+        if (!row) return json({ error: 'Not found' }, 404, cors)
+
+        const snap = await loadSnapshot(env.DB, row.eventId)
+        if (!snap) return json({ error: 'Not found' }, 404, cors)
+
+        // Never return phone_e164 on resolve — token URL must stay number-free.
+        return json(
+          {
+            token: row.token,
+            displayName: row.displayName,
+            status: row.status,
+            createdAt: row.createdAt,
+            event: snap.event,
+          },
+          200,
+          cors,
+        )
       }
 
       const getMatch = path.match(/^\/api\/events\/([^/]+)$/)

@@ -37,6 +37,36 @@ CREATE TABLE IF NOT EXISTS respondents (
   UNIQUE (event_id, display_name)
 );
 
+-- Invite tokens bound to hang + normalized name + E.164 phone (phone never in URL).
+CREATE TABLE IF NOT EXISTS invites (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  token TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  phone_e164 TEXT NOT NULL,
+  consent INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'created',
+  created_at TEXT NOT NULL
+);
+
+-- Scaffolding for ≤3 SMS per phone+event (invite / nudge / locked) + daily caps later.
+CREATE TABLE IF NOT EXISTS sms_send_log (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  phone_e164 TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  invite_id TEXT REFERENCES invites(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_events_short_code ON events(short_code);
 CREATE INDEX IF NOT EXISTS idx_respondents_event ON respondents(event_id);
 CREATE INDEX IF NOT EXISTS idx_events_expires ON events(expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_invites_token ON invites(token);
+CREATE INDEX IF NOT EXISTS idx_invites_event ON invites(event_id);
+CREATE INDEX IF NOT EXISTS idx_invites_phone_event ON invites(phone_e164, event_id);
+CREATE INDEX IF NOT EXISTS idx_sms_phone_event ON sms_send_log(phone_e164, event_id);
+CREATE INDEX IF NOT EXISTS idx_sms_created ON sms_send_log(created_at);
+
+-- Existing D1 databases created before invites:
+-- See migrations/002_invites.sql

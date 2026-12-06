@@ -19,3 +19,8 @@ export function absoluteAppUrl(...segments: string[]): string {
 export function eventShareUrl(eventId: string): string {
   return absoluteAppUrl('e', eventId)
 }
+
+/** Deep link for an invite token (phone never in the URL). */
+export function inviteShareUrl(token: string): string {
+  return absoluteAppUrl('i', token)
+}
