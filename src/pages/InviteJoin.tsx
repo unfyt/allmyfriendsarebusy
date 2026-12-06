@@ -124,6 +124,8 @@ export function InviteJoin() {
   /** Decline reclaim → non-invited guest lobby (invite pending stays with confirmed name). */
   function onJoinAsSomeoneElse() {
     if (!invite) return
+    // Drop per-hang identity so EventPage opens the name lobby as a guest.
+    localStorage.removeItem(IDENTITY_KEY + invite.event.id)
     navigate(`/e/${invite.event.id}`, { replace: true })
   }
 
