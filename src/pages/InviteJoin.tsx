@@ -10,9 +10,25 @@ import { inviteShareUrl } from '../domain/urls'
 
 const IDENTITY_KEY = 'amfab.identity.'
 
+function enterAs(
+  eventId: string,
+  cleaned: string,
+  passphrase: string,
+  navigate: ReturnType<typeof useNavigate>,
+) {
+  localStorage.setItem(
+    IDENTITY_KEY + eventId,
+    JSON.stringify({ name: cleaned, passphrase: passphrase.trim() || undefined }),
+  )
+  saveDisplayName(cleaned)
+  window.dispatchEvent(new Event('amfab:display-name'))
+  navigate(`/e/${eventId}`, { replace: true })
+}
+
 /**
  * Join-by-invite lobby — single prefilled-name screen (mock 4 energy).
- * No separate confirm. Continue writes cookies + per-event identity, then paint.
+ * First continue claims the invite to the confirmed name.
+ * Reopen after claim: Continue as {confirmed}; otherwise guest (no new pending).
  */
 export function InviteJoin() {
   const { token = '' } = useParams()
@@ -22,6 +38,7 @@ export function InviteJoin() {
   const [name, setName] = useState('')
   const [passphrase, setPassphrase] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading')
 
   useEffect(() => {
@@ -60,10 +77,38 @@ export function InviteJoin() {
     }
   }, [token])
 
+  async function claimAndEnter(cleaned: string) {
+    if (!invite) return
+    if (invite.event.requiresPassphrase && !passphrase.trim()) {
+      setError('This event needs a passphrase.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const claimed = await store.claimInvite({ token: invite.token, displayName: cleaned })
+      setInvite(claimed)
+      enterAs(claimed.event.id, normalizeDisplayName(claimed.displayName), passphrase, navigate)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not claim invite')
+      setBusy(false)
+    }
+  }
+
   function onContinue(e: FormEvent) {
     e.preventDefault()
-    if (!invite) return
+    if (!invite || busy) return
     const cleaned = normalizeDisplayName(name)
+    if (!cleaned) {
+      setError('Name yourself so friends know who painted.')
+      return
+    }
+    void claimAndEnter(cleaned)
+  }
+
+  function onContinueAsConfirmed() {
+    if (!invite || busy) return
+    const cleaned = normalizeDisplayName(invite.displayName)
     if (!cleaned) {
       setError('Name yourself so friends know who painted.')
       return
@@ -72,15 +117,14 @@ export function InviteJoin() {
       setError('This event needs a passphrase.')
       return
     }
-    const eventId = invite.event.id
-    localStorage.setItem(
-      IDENTITY_KEY + eventId,
-      JSON.stringify({ name: cleaned, passphrase: passphrase.trim() || undefined }),
-    )
-    saveDisplayName(cleaned)
-    window.dispatchEvent(new Event('amfab:display-name'))
-    setError('')
-    navigate(`/e/${eventId}`, { replace: true })
+    // Already claimed — resume as confirmed name (idempotent claim).
+    void claimAndEnter(cleaned)
+  }
+
+  /** Decline reclaim → non-invited guest lobby (invite pending stays with confirmed name). */
+  function onJoinAsSomeoneElse() {
+    if (!invite) return
+    navigate(`/e/${invite.event.id}`, { replace: true })
   }
 
   if (phase === 'loading') {
@@ -103,6 +147,8 @@ export function InviteJoin() {
   }
 
   const { event } = invite
+  const alreadyClaimed = invite.status === 'claimed'
+  const confirmedName = invite.displayName
 
   return (
     <div className="stack">
@@ -125,49 +171,86 @@ export function InviteJoin() {
         </h1>
       </header>
 
-      <form className="sheet stack lobby" onSubmit={onContinue}>
-        <h2 className="lobby__title">Who are you for this hang?</h2>
-        <div className="field">
-          <label htmlFor="inviteDisplayName">Your name for this hang</label>
-          <input
-            id="inviteDisplayName"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Maya"
-            autoComplete="nickname"
-            autoFocus
-            maxLength={40}
-          />
+      {alreadyClaimed ? (
+        <div className="sheet stack lobby">
+          <h2 className="lobby__title">Welcome back</h2>
+          <p className="lobby__hint">
+            <span className="lobby__star" aria-hidden="true">
+              ★
+            </span>
+            <span>This invite is already claimed. Continue as the confirmed name, or join as a guest.</span>
+          </p>
+          {event.requiresPassphrase ? (
+            <div className="field">
+              <label htmlFor="invitePassClaimed">Passphrase (required)</label>
+              <input
+                id="invitePassClaimed"
+                type="text"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+          ) : null}
+          {error ? <p className="error">{error}</p> : null}
+          <div className="scrap-lift">
+            <button className="btn" type="button" disabled={busy} onClick={onContinueAsConfirmed}>
+              Continue as {confirmedName}
+            </button>
+          </div>
+          <button className="btn ghost lobby__back" type="button" disabled={busy} onClick={onJoinAsSomeoneElse}>
+            Join as someone else
+          </button>
+          <Link className="btn ghost lobby__back" to="/">
+            ← Back
+          </Link>
         </div>
-        <p className="lobby__hint">
-          <span className="lobby__star" aria-hidden="true">
-            ★
-          </span>
-          <span>This is how friends will see you on the heatmap.</span>
-        </p>
-        {event.requiresPassphrase ? (
+      ) : (
+        <form className="sheet stack lobby" onSubmit={onContinue}>
+          <h2 className="lobby__title">Who are you for this hang?</h2>
           <div className="field">
-            <label htmlFor="invitePass">Passphrase (required)</label>
+            <label htmlFor="inviteDisplayName">Your name for this hang</label>
             <input
-              id="invitePass"
-              type="text"
-              value={passphrase}
-              onChange={(e) => setPassphrase(e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
+              id="inviteDisplayName"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Maya"
+              autoComplete="nickname"
+              autoFocus
+              maxLength={40}
             />
           </div>
-        ) : null}
-        {error ? <p className="error">{error}</p> : null}
-        <div className="scrap-lift">
-          <button className="btn" type="submit">
-            Continue
-          </button>
-        </div>
-        <Link className="btn ghost lobby__back" to="/">
-          ← Back
-        </Link>
-      </form>
+          <p className="lobby__hint">
+            <span className="lobby__star" aria-hidden="true">
+              ★
+            </span>
+            <span>This is how friends will see you on the heatmap.</span>
+          </p>
+          {event.requiresPassphrase ? (
+            <div className="field">
+              <label htmlFor="invitePass">Passphrase (required)</label>
+              <input
+                id="invitePass"
+                type="text"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+          ) : null}
+          {error ? <p className="error">{error}</p> : null}
+          <div className="scrap-lift">
+            <button className="btn" type="submit" disabled={busy}>
+              Continue
+            </button>
+          </div>
+          <Link className="btn ghost lobby__back" to="/">
+            ← Back
+          </Link>
+        </form>
+      )}
     </div>
   )
 }

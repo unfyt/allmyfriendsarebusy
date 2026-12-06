@@ -42,6 +42,10 @@ interface CreateInviteBody {
   consent: boolean
 }
 
+interface ClaimInviteBody {
+  displayName: string
+}
+
 const ALPHABET = '23456789abcdefghijkmnopqrstuvwxyz'
 const SHORT_CODE_LEN = 6
 /** Max SMS per phone+event across invite / nudge / locked. */
@@ -142,8 +146,21 @@ async function loadSnapshot(db: D1Database, eventId: string) {
     .bind(eventId)
     .all()
 
+  const inviteRows = await db
+    .prepare(
+      `SELECT display_name as displayName, status
+       FROM invites WHERE event_id = ? ORDER BY created_at ASC`,
+    )
+    .bind(eventId)
+    .all<{ displayName: string; status: string }>()
+
   const mode = eventRow.availability_mode === 'days' ? 'days' : 'hours'
   const shortCode = String(eventRow.short_code ?? '')
+
+  const invitees = (inviteRows.results ?? []).map((row) => ({
+    displayName: row.displayName,
+    status: row.status === 'claimed' ? 'claimed' : 'created',
+  }))
 
   return {
     event: {
@@ -164,6 +181,7 @@ async function loadSnapshot(db: D1Database, eventId: string) {
       requiresPassphrase: Boolean(eventRow.requires_passphrase),
     },
     respondents: respondents.results ?? [],
+    invitees,
   }
 }
 
@@ -350,6 +368,64 @@ export default {
         if (!snap) return json({ error: 'Not found' }, 404, cors)
 
         // Never return phone_e164 on resolve — token URL must stay number-free.
+        return json(
+          {
+            token: row.token,
+            displayName: row.displayName,
+            status: row.status,
+            createdAt: row.createdAt,
+            event: snap.event,
+          },
+          200,
+          cors,
+        )
+      }
+
+      const inviteClaimMatch = path.match(/^\/api\/invites\/([^/]+)\/claim$/)
+      if (req.method === 'POST' && inviteClaimMatch) {
+        const token = decodeURIComponent(inviteClaimMatch[1]!).trim()
+        if (!token) return json({ error: 'Not found' }, 404, cors)
+        const body = (await req.json()) as ClaimInviteBody
+        const displayName = normalizeName(body.displayName ?? '')
+        if (!displayName) return json({ error: 'Name required' }, 400, cors)
+
+        const row = await env.DB.prepare(
+          `SELECT id, token, display_name as displayName, event_id as eventId, status, created_at as createdAt
+           FROM invites WHERE token = ?`,
+        )
+          .bind(token)
+          .first<{
+            id: string
+            token: string
+            displayName: string
+            eventId: string
+            status: string
+            createdAt: string
+          }>()
+        if (!row) return json({ error: 'Not found' }, 404, cors)
+
+        if (row.status === 'claimed') {
+          if (normalizeName(row.displayName) !== displayName) {
+            return json(
+              { error: 'Invite already claimed', confirmedName: row.displayName },
+              409,
+              cors,
+            )
+          }
+        } else {
+          // First claim binds confirmed normalized name (rename overwrites pending name).
+          await env.DB.prepare(
+            `UPDATE invites SET display_name = ?, status = 'claimed' WHERE id = ?`,
+          )
+            .bind(displayName, row.id)
+            .run()
+          row.displayName = displayName
+          row.status = 'claimed'
+        }
+
+        const snap = await loadSnapshot(env.DB, row.eventId)
+        if (!snap) return json({ error: 'Not found' }, 404, cors)
+
         return json(
           {
             token: row.token,

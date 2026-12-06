@@ -6,7 +6,7 @@ import {
   slotsPerDay,
   totalSlots,
 } from './slots'
-import type { BestWindow, EventConfig, Respondent } from './types'
+import type { BestWindow, EventConfig, InviteeSummary, Respondent } from './types'
 
 /**
  * True when the bitset has at least one free (painted) slot.
@@ -36,6 +36,45 @@ export function respondentsWithFreePaint(
   respondents: Respondent[],
 ): Respondent[] {
   return respondents.filter((r) => hasAnyFreeBits(event, r.freeBits))
+}
+
+/**
+ * Invitees who still need to submit availability.
+ * Omits anyone whose confirmed/pending name already has free paint.
+ */
+export function pendingInviteeNames(
+  event: EventConfig,
+  respondents: Respondent[],
+  invitees: InviteeSummary[] | undefined,
+): string[] {
+  if (!invitees?.length) return []
+  const painted = new Set(
+    respondentsWithFreePaint(event, respondents).map((r) => r.displayName.toLowerCase()),
+  )
+  const seen = new Set<string>()
+  const names: string[] = []
+  for (const invitee of invitees) {
+    const key = invitee.displayName.trim().toLowerCase()
+    if (!key || painted.has(key) || seen.has(key)) continue
+    seen.add(key)
+    names.push(invitee.displayName)
+  }
+  return names
+}
+
+/** "Maya painted" / "Maya & Sam painted" — empty painters already filtered out. */
+export function formatPaintedNames(names: string[]): string {
+  if (names.length === 0) return ''
+  if (names.length === 1) return `${names[0]} painted`
+  return `${names.slice(0, -1).join(', ')} & ${names.at(-1)} painted`
+}
+
+/** "Maya hasn't…" / "Maya, Sam haven't submitted their availability yet" */
+export function formatPendingInvitees(names: string[]): string {
+  if (names.length === 0) return ''
+  if (names.length === 1) return `${names[0]} hasn't submitted their availability yet`
+  if (names.length === 2) return `${names[0]}, ${names[1]} haven't submitted their availability yet`
+  return `${names.slice(0, -1).join(', ')} & ${names.at(-1)} haven't submitted their availability yet`
 }
 
 export function freeCounts(

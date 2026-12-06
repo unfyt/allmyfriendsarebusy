@@ -6,7 +6,14 @@ import { DayHeatmapGrid } from '../components/DayHeatmapGrid'
 import { DayPaintGrid } from '../components/DayPaintGrid'
 import { HeatmapGrid } from '../components/HeatmapGrid'
 import { PaintGrid } from '../components/PaintGrid'
-import { rankBestWindows, whoIsFree } from '../domain/bestWindows'
+import {
+  formatPaintedNames,
+  formatPendingInvitees,
+  pendingInviteeNames,
+  rankBestWindows,
+  respondentsWithFreePaint,
+  whoIsFree,
+} from '../domain/bestWindows'
 import { CHANGE_NAME_EVENT } from '../components/DisplayNameChip'
 import { loadDisplayName, saveDisplayName } from '../domain/displayName'
 import { announcementText, buildIcs, downloadIcs } from '../domain/ics'
@@ -382,10 +389,11 @@ export function EventPage() {
     )
   }
 
-  const { event, respondents } = snap
+  const { event, respondents, invitees } = snap
   const days = isDaysMode(event)
   const locked = event.lockedSlotIndex != null
-  const waitingNames = respondents.map((r) => r.displayName)
+  const paintedNames = respondentsWithFreePaint(event, respondents).map((r) => r.displayName)
+  const pendingNames = pendingInviteeNames(event, respondents, invitees)
 
   return (
     <div className="stack">
@@ -514,15 +522,14 @@ export function EventPage() {
 
       {phase === 'paint' ? (
         <>
-          {respondents.length === 0 ? (
+          {paintedNames.length === 0 ? (
             <p className="muted">Waiting on the first friend to paint…</p>
           ) : (
-            <p className="muted">
-              {waitingNames.length === 1
-                ? `${waitingNames[0]} painted`
-                : `${waitingNames.slice(0, -1).join(', ')} & ${waitingNames.at(-1)} painted`}
-            </p>
+            <p className="muted">{formatPaintedNames(paintedNames)}</p>
           )}
+          {pendingNames.length > 0 ? (
+            <p className="muted">{formatPendingInvitees(pendingNames)}</p>
+          ) : null}
 
           <BestTimes
             windows={best}
