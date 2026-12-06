@@ -8,7 +8,6 @@ import { HeatmapGrid } from '../components/HeatmapGrid'
 import { PaintGrid } from '../components/PaintGrid'
 import { rankBestWindows, whoIsFree } from '../domain/bestWindows'
 import { CHANGE_NAME_EVENT } from '../components/DisplayNameChip'
-import { HeaderVariantSwitcher } from '../components/HeaderVariantSwitcher'
 import { loadDisplayName, saveDisplayName } from '../domain/displayName'
 import { announcementText, buildIcs, downloadIcs } from '../domain/ics'
 import { normalizeDisplayName } from '../domain/ids'
@@ -683,8 +682,6 @@ export function EventPage() {
               </div>
             </div>
           ) : null}
-
-          <HeaderVariantSwitcher />
         </>
       ) : null}
 

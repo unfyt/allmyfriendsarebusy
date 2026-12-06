@@ -1238,14 +1238,6 @@ textarea {
   backdrop-filter: none;
 }
 
-.header-bar__nav {
-  min-width: 0;
-}
-
-.header-bar__main {
-  min-width: 0;
-}
-
 /* Bottom dock: room code scrap + optional invite sheet with mating rips */
 .room-invite-dock {
   display: flex;
