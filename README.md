@@ -81,8 +81,20 @@ API surface:
 - `GET /api/events/code/:code` — snapshot by 6-char join code
 - `PUT /api/events/:id/availability` — upsert paint bitset
 - `POST /api/events/:id/lock` — finalize slot / day
+- `POST /api/events/:id/invites` — create invite (name + E.164 phone + consent); returns `token` (no phone)
+- `GET /api/invites/:token` — resolve invite → hang + suggested display name (phone never returned)
 
-Schema: `worker/schema.sql` (`availability_mode`, `short_code`).
+Schema: `worker/schema.sql` (`availability_mode`, `short_code`, `invites`, `sms_send_log`).
+
+SPA routes: `/e/:id` (hang), `/i/:token` (invite join lobby). GitHub Pages deep links use the existing `404.html` = `index.html` SPA fallback (covers `/i/…` too).
+
+### Invites + SMS stub
+
+Organizer **Invite a friend** creates a D1 `invites` row (token bound to hang + normalized name + E.164). The UI copies `/i/{token}` — SMS is **stubbed**.
+
+**Twilio hook point:** Worker `stubSendSms()` in `worker/src/index.ts` (called after invite create). Replace the stub with a real provider send, then insert `sms_send_log` on success. Caps scaffolded: ≤3 SMS per `phone+event` via `sms_send_log`; optional `SMS_KILL_SWITCH` env var. Nudge / locked kinds are reserved for later cron.
+
+Local mock store mirrors create/resolve without a Worker.
 
 ### D1 migration (join codes)
 
@@ -95,7 +107,15 @@ UPDATE events SET short_code = lower(substr(hex(randomblob(4)), 1, 6))
 CREATE UNIQUE INDEX IF NOT EXISTS idx_events_short_code ON events(short_code);
 ```
 
-Then redeploy the Worker (`cd worker && npm run deploy`).
+### D1 migration (invites)
+
+If the D1 database already exists without invites:
+
+```bash
+cd worker && npm run db:migrate-invites
+```
+
+(`migrations/002_invites.sql` — `invites` + `sms_send_log`.) Then redeploy the Worker (`cd worker && npm run deploy`).
 
 ## Product loop
 
@@ -109,4 +129,4 @@ Then redeploy the Worker (`cd worker && npm run deploy`).
 
 ## Out of scope (v1)
 
-Calendar OAuth, accounts, SMS, WebSockets, Partiful-style RSVP.
+Calendar OAuth, accounts, live Twilio SMS (invite base + stub only), WebSockets, Partiful-style RSVP.

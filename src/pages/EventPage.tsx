@@ -11,6 +11,7 @@ import { CHANGE_NAME_EVENT } from '../components/DisplayNameChip'
 import { loadDisplayName, saveDisplayName } from '../domain/displayName'
 import { announcementText, buildIcs, downloadIcs } from '../domain/ics'
 import { normalizeDisplayName } from '../domain/ids'
+import { normalizePhoneE164 } from '../domain/phone'
 import {
   bitsFromBase64url,
   bitsToBase64url,
@@ -25,7 +26,7 @@ import {
 import { setDocumentMeta } from '../domain/meta'
 import { rememberRecentHang } from '../domain/recentHangs'
 import type { EventSnapshot } from '../domain/types'
-import { eventShareUrl } from '../domain/urls'
+import { eventShareUrl, inviteShareUrl } from '../domain/urls'
 
 type Phase = 'loading' | 'share' | 'name' | 'paint' | 'error'
 
@@ -50,9 +51,18 @@ export function EventPage() {
   const [linkCopied, setLinkCopied] = useState(false)
   const [announceCopied, setAnnounceCopied] = useState(false)
   const [view, setView] = useState<'mine' | 'group'>('mine')
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [inviteName, setInviteName] = useState('')
+  const [invitePhone, setInvitePhone] = useState('')
+  const [inviteConsent, setInviteConsent] = useState(false)
+  const [inviteBusy, setInviteBusy] = useState(false)
+  const [inviteError, setInviteError] = useState('')
+  const [inviteLink, setInviteLink] = useState('')
+  const [inviteLinkCopied, setInviteLinkCopied] = useState(false)
   const saveTimer = useRef<number | null>(null)
   const linkCopiedTimer = useRef<number | null>(null)
   const announceCopiedTimer = useRef<number | null>(null)
+  const inviteCopiedTimer = useRef<number | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -211,6 +221,68 @@ export function EventPage() {
     }
   }
 
+  function openInvite() {
+    setInviteName('')
+    setInvitePhone('')
+    setInviteConsent(false)
+    setInviteError('')
+    setInviteLink('')
+    setInviteLinkCopied(false)
+    setInviteOpen(true)
+  }
+
+  function closeInvite() {
+    setInviteOpen(false)
+    setInviteBusy(false)
+    setInviteError('')
+  }
+
+  async function submitInvite(e: FormEvent) {
+    e.preventDefault()
+    const cleaned = normalizeDisplayName(inviteName)
+    if (!cleaned) {
+      setInviteError('Friend’s name is required.')
+      return
+    }
+    if (!normalizePhoneE164(invitePhone)) {
+      setInviteError('Need a real phone (+1… or 10 digits).')
+      return
+    }
+    if (!inviteConsent) {
+      setInviteError('Check that you have their okay to text.')
+      return
+    }
+    setInviteBusy(true)
+    setInviteError('')
+    try {
+      const created = await store.createInvite({
+        eventId,
+        displayName: cleaned,
+        phone: invitePhone,
+        consent: true,
+      })
+      const link = inviteShareUrl(created.token)
+      setInviteLink(link)
+      setInviteName(created.displayName)
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : 'Could not create invite')
+    } finally {
+      setInviteBusy(false)
+    }
+  }
+
+  async function copyInviteLink() {
+    if (!inviteLink) return
+    try {
+      await navigator.clipboard.writeText(inviteLink)
+      setInviteLinkCopied(true)
+      if (inviteCopiedTimer.current) window.clearTimeout(inviteCopiedTimer.current)
+      inviteCopiedTimer.current = window.setTimeout(() => setInviteLinkCopied(false), 1600)
+    } catch {
+      setInviteError('Could not copy — select the link manually')
+    }
+  }
+
   function onNameSubmit(e: FormEvent) {
     e.preventDefault()
     const cleaned = normalizeDisplayName(name)
@@ -352,7 +424,85 @@ export function EventPage() {
           shortCode={event.shortCode}
           linkCopied={linkCopied}
           onCopyLink={() => void copyLink()}
+          onInviteFriend={openInvite}
         />
+      ) : null}
+
+      {inviteOpen ? (
+        <div className="sheet stack invite-friend" role="dialog" aria-labelledby="invite-friend-title">
+          <p className="invite-friend__hang muted">{event.title}</p>
+          <h2 id="invite-friend-title" className="invite-friend__title">
+            Invite a friend
+            <span className="invite-friend__heart" aria-hidden="true">
+              ♥
+            </span>
+          </h2>
+
+          {inviteLink ? (
+            <>
+              <p className="muted">
+                Invite ready for <strong>{inviteName}</strong>. SMS is stubbed — copy the link for now.
+              </p>
+              <input readOnly value={inviteLink} onFocus={(e) => e.currentTarget.select()} />
+              <div className="row">
+                <div className="scrap-lift">
+                  <button type="button" className="btn" onClick={() => void copyInviteLink()}>
+                    {inviteLinkCopied ? 'Copied' : 'Copy /i/ link'}
+                  </button>
+                </div>
+                <button type="button" className="btn ghost" onClick={closeInvite}>
+                  Done
+                </button>
+              </div>
+            </>
+          ) : (
+            <form className="stack" onSubmit={(e) => void submitInvite(e)}>
+              <div className="field">
+                <label htmlFor="inviteFriendName">Friend&apos;s name</label>
+                <input
+                  id="inviteFriendName"
+                  value={inviteName}
+                  onChange={(e) => setInviteName(e.target.value)}
+                  placeholder="Maya"
+                  autoComplete="off"
+                  maxLength={40}
+                  autoFocus
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="inviteFriendPhone">Phone number</label>
+                <input
+                  id="inviteFriendPhone"
+                  value={invitePhone}
+                  onChange={(e) => setInvitePhone(e.target.value)}
+                  placeholder="+1 416…"
+                  inputMode="tel"
+                  autoComplete="tel"
+                />
+              </div>
+              <label className="invite-friend__consent">
+                <input
+                  type="checkbox"
+                  checked={inviteConsent}
+                  onChange={(e) => setInviteConsent(e.target.checked)}
+                />
+                <span>I have their okay to text about this hang.</span>
+              </label>
+              <p className="invite-friend__stop muted">
+                STOP: Only invite people who want to hear about our hangs.
+              </p>
+              {inviteError ? <p className="error">{inviteError}</p> : null}
+              <div className="scrap-lift">
+                <button className="btn" type="submit" disabled={inviteBusy}>
+                  {inviteBusy ? 'Creating…' : 'Send invite'}
+                </button>
+              </div>
+              <button type="button" className="btn ghost" onClick={closeInvite} disabled={inviteBusy}>
+                Cancel
+              </button>
+            </form>
+          )}
+        </div>
       ) : null}
 
       {phase === 'share' ? (
@@ -622,10 +772,12 @@ function RoomInviteBar({
   shortCode,
   linkCopied,
   onCopyLink,
+  onInviteFriend,
 }: {
   shortCode?: string | null
   linkCopied: boolean
   onCopyLink: () => void
+  onInviteFriend: () => void
 }) {
   const code = shortCode?.trim()
   return (
@@ -640,10 +792,17 @@ function RoomInviteBar({
       ) : (
         <p className="room-invite__hint muted">Share the link so friends can paint.</p>
       )}
-      <div className="scrap-lift scrap-lift--soft room-invite__copy-wrap">
-        <button type="button" className="btn secondary room-invite__copy" onClick={onCopyLink}>
-          {linkCopied ? 'Copied' : 'Copy link'}
-        </button>
+      <div className="room-invite__actions">
+        <div className="scrap-lift scrap-lift--soft room-invite__copy-wrap">
+          <button type="button" className="btn secondary room-invite__copy" onClick={onCopyLink}>
+            {linkCopied ? 'Copied' : 'Copy link'}
+          </button>
+        </div>
+        <div className="scrap-lift room-invite__copy-wrap">
+          <button type="button" className="btn room-invite__copy" onClick={onInviteFriend}>
+            Invite a friend
+          </button>
+        </div>
       </div>
     </div>
   )

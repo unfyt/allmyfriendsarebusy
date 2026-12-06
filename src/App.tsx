@@ -4,6 +4,7 @@ import { MockupsGallery } from './mockups/MockupsGallery'
 import { MockScreenRoute } from './mockups/MockScreen'
 import { EventPage } from './pages/EventPage'
 import { HomeCreate } from './pages/HomeCreate'
+import { InviteJoin } from './pages/InviteJoin'
 
 /** Must match Vite `base` / GitHub Pages path (`/allmyfriendsarebusy`). */
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined
@@ -18,6 +19,7 @@ function Shell() {
       <Routes>
         <Route path="/" element={<HomeCreate />} />
         <Route path="/e/:eventId" element={<EventPage />} />
+        <Route path="/i/:token" element={<InviteJoin />} />
         <Route path="/mockups" element={<MockupsGallery />} />
         <Route path="/mockups/:variant/:screen" element={<MockScreenRoute />} />
         <Route path="*" element={<Navigate to="/" replace />} />

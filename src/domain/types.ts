@@ -76,6 +76,31 @@ export interface LockEventInput {
   slotIndex: number
 }
 
+export interface CreateInviteInput {
+  eventId: string
+  displayName: string
+  phone: string
+  consent: boolean
+}
+
+/** Create-invite response — phone omitted on purpose. */
+export interface CreateInviteResult {
+  token: string
+  displayName: string
+  eventId: string
+  status: string
+  sms?: { queued: false; reason: string; smsCount: number }
+}
+
+/** Resolve-invite payload — hang + suggested name; never includes phone. */
+export interface InviteResolve {
+  token: string
+  displayName: string
+  status: string
+  createdAt: string
+  event: EventConfig
+}
+
 export interface BestWindow {
   startSlot: number
   endSlot: number /** exclusive */

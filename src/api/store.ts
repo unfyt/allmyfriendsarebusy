@@ -1,6 +1,9 @@
 import type {
   CreateEventInput,
+  CreateInviteInput,
+  CreateInviteResult,
   EventSnapshot,
+  InviteResolve,
   LockEventInput,
   UpsertAvailabilityInput,
 } from '../domain/types'
@@ -11,4 +14,6 @@ export interface EventStore {
   getEventByCode(shortCode: string): Promise<EventSnapshot | null>
   upsertAvailability(input: UpsertAvailabilityInput): Promise<EventSnapshot>
   lockEvent(input: LockEventInput): Promise<EventSnapshot>
+  createInvite(input: CreateInviteInput): Promise<CreateInviteResult>
+  resolveInvite(token: string): Promise<InviteResolve | null>
 }

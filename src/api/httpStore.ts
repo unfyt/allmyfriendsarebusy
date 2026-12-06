@@ -1,6 +1,9 @@
 import type {
   CreateEventInput,
+  CreateInviteInput,
+  CreateInviteResult,
   EventSnapshot,
+  InviteResolve,
   LockEventInput,
   UpsertAvailabilityInput,
 } from '../domain/types'
@@ -66,5 +69,25 @@ export class HttpEventStore implements EventStore {
       method: 'POST',
       body: JSON.stringify(input),
     })
+  }
+
+  createInvite(input: CreateInviteInput): Promise<CreateInviteResult> {
+    return this.req(`/api/events/${encodeURIComponent(input.eventId)}/invites`, {
+      method: 'POST',
+      body: JSON.stringify({
+        displayName: input.displayName,
+        phone: input.phone,
+        consent: input.consent,
+      }),
+    })
+  }
+
+  async resolveInvite(token: string): Promise<InviteResolve | null> {
+    try {
+      return await this.req<InviteResolve>(`/api/invites/${encodeURIComponent(token)}`)
+    } catch (err) {
+      if (err instanceof Error && /404|Not found/i.test(err.message)) return null
+      throw err
+    }
   }
 }

@@ -1287,6 +1287,16 @@ textarea {
   min-width: 0;
 }
 
+.room-invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .room-invite__copy-wrap {
   flex: 0 0 auto;
   width: auto;
@@ -1299,15 +1309,78 @@ textarea {
   white-space: nowrap;
 }
 
-@media (max-width: 360px) {
+@media (max-width: 420px) {
   .room-invite {
     flex-wrap: wrap;
   }
 
+  .room-invite__actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
   .room-invite__copy-wrap,
   .room-invite__copy {
+    flex: 1 1 auto;
     width: 100%;
   }
+}
+
+/* Invite-a-friend sheet — mock 1 fields, live B3 chrome */
+.invite-friend {
+  gap: 1rem;
+  animation: pop-in 420ms ease-out both;
+}
+
+.invite-friend__hang {
+  margin: 0;
+  font-family: var(--font-hand);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.invite-friend__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.55rem, 6vw, 2rem);
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.invite-friend__heart {
+  color: var(--washi);
+  font-size: 0.85em;
+  transform: rotate(-6deg);
+}
+
+.invite-friend__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.invite-friend__consent input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  flex: 0 0 auto;
+  accent-color: var(--washi);
+}
+
+.invite-friend__stop {
+  margin: -0.35rem 0 0;
+  font-family: var(--font-hand);
+  font-size: 0.82rem;
+  line-height: 1.35;
 }
 
 .header-bar__main {

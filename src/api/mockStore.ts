@@ -1,9 +1,13 @@
 import { hashPassphrase, makeEventId, makeShortCode, normalizeDisplayName, normalizeShortCode } from '../domain/ids'
+import { normalizePhoneE164 } from '../domain/phone'
 import { emptyBitset, bitsToBase64url, totalSlots } from '../domain/slots'
 import type {
   CreateEventInput,
+  CreateInviteInput,
+  CreateInviteResult,
   EventConfig,
   EventSnapshot,
+  InviteResolve,
   LockEventInput,
   Respondent,
   UpsertAvailabilityInput,
@@ -12,9 +16,21 @@ import type { EventStore } from './store'
 
 const KEY = 'amfab.mock.v1'
 
+interface MockInvite {
+  id: string
+  eventId: string
+  token: string
+  displayName: string
+  phoneE164: string
+  consent: boolean
+  status: string
+  createdAt: string
+}
+
 interface Db {
   events: Record<string, EventConfig>
   respondents: Record<string, Respondent[]>
+  invites?: Record<string, MockInvite>
 }
 
 function load(): Db {
@@ -166,6 +182,60 @@ export class MockEventStore implements EventStore {
     event.lockedAt = new Date().toISOString()
     save(db)
     return snapshot(db, input.eventId)!
+  }
+
+  async createInvite(input: CreateInviteInput): Promise<CreateInviteResult> {
+    const db = load()
+    const event = db.events[input.eventId]
+    if (!event) throw new Error('Event not found')
+
+    const displayName = normalizeDisplayName(input.displayName)
+    if (!displayName) throw new Error('Name required')
+    if (!input.consent) throw new Error('Consent required to text about this hang')
+
+    const phoneE164 = normalizePhoneE164(input.phone)
+    if (!phoneE164) throw new Error('Valid phone required (E.164 / +1…)')
+
+    const token = makeEventId(16)
+    const invite: MockInvite = {
+      id: makeEventId(10),
+      eventId: input.eventId,
+      token,
+      displayName,
+      phoneE164,
+      consent: true,
+      status: 'created',
+      createdAt: new Date().toISOString(),
+    }
+    db.invites = db.invites ?? {}
+    db.invites[token] = invite
+    save(db)
+
+    // SMS stub — Twilio not wired in mock either.
+    return {
+      token,
+      displayName,
+      eventId: input.eventId,
+      status: 'created',
+      sms: { queued: false, reason: 'stubbed_no_twilio', smsCount: 0 },
+    }
+  }
+
+  async resolveInvite(token: string): Promise<InviteResolve | null> {
+    const cleaned = token.trim()
+    if (!cleaned) return null
+    const db = load()
+    const invite = db.invites?.[cleaned]
+    if (!invite) return null
+    const snap = snapshot(db, invite.eventId)
+    if (!snap) return null
+    return {
+      token: invite.token,
+      displayName: invite.displayName,
+      status: invite.status,
+      createdAt: invite.createdAt,
+      event: snap.event,
+    }
   }
 }
 
