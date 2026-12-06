@@ -7,6 +7,7 @@ import { DayPaintGrid } from '../components/DayPaintGrid'
 import { HeatmapGrid } from '../components/HeatmapGrid'
 import { PaintGrid } from '../components/PaintGrid'
 import { rankBestWindows, whoIsFree } from '../domain/bestWindows'
+import { CHANGE_NAME_EVENT } from '../components/DisplayNameChip'
 import { loadDisplayName, saveDisplayName } from '../domain/displayName'
 import { announcementText, buildIcs, downloadIcs } from '../domain/ics'
 import { normalizeDisplayName } from '../domain/ids'
@@ -115,6 +116,30 @@ export function EventPage() {
       document.removeEventListener('visibilitychange', tick)
     }
   }, [phase, load])
+
+  useEffect(() => {
+    function onRequestChangeName(e: Event) {
+      const detail = (e as CustomEvent<{ eventId?: string }>).detail
+      if (detail?.eventId && detail.eventId !== eventId) return
+      try {
+        localStorage.removeItem(IDENTITY_KEY + eventId)
+      } catch {
+        /* ignore quota / private mode */
+      }
+      if (saveTimer.current) {
+        window.clearTimeout(saveTimer.current)
+        saveTimer.current = null
+      }
+      setSaveState('idle')
+      setError('')
+      setSelectedSlot(null)
+      // Keep `name` prefilled so same-name rejoin resumes availability; do not wipe rows.
+      setPhase('name')
+      if (fresh) navigate(`/e/${eventId}`, { replace: true })
+    }
+    window.addEventListener(CHANGE_NAME_EVENT, onRequestChangeName)
+    return () => window.removeEventListener(CHANGE_NAME_EVENT, onRequestChangeName)
+  }, [eventId, fresh, navigate])
 
   useEffect(() => {
     if (!snap || phase !== 'paint' || !name) return
@@ -366,7 +391,10 @@ export function EventPage() {
       {phase === 'name' ? (
         <form className="sheet stack" onSubmit={onNameSubmit}>
           <h2>Name yourself</h2>
-          <p className="muted">No accounts — just a display name for this hang.</p>
+          <p className="muted">
+            No accounts — just a display name for this hang. Same name keeps your painted times;
+            a new name joins as someone else.
+          </p>
           <div className="field">
             <label htmlFor="displayName">Display name</label>
             <input
