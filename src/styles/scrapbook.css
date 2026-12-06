@@ -1231,11 +1231,19 @@ textarea {
   /* Not sticky — keeps brand on the paper without a frosted header sheet. */
   position: relative;
   z-index: 1;
-  /* Reserve the top-right name chip so title/timezone never sit under it. */
+  /* Reserve the top-right name chip so nav/title never sit under it. */
   padding: 0.55rem 0;
   padding-right: min(7.5rem, 38%);
   background: none;
   backdrop-filter: none;
+}
+
+.header-bar__nav {
+  min-width: 0;
+}
+
+.header-bar__main {
+  min-width: 0;
 }
 
 /* Bottom dock: room code scrap + optional invite sheet with mating rips */
@@ -1448,10 +1456,6 @@ textarea {
   font-family: var(--font-hand);
   font-size: 0.82rem;
   line-height: 1.35;
-}
-
-.header-bar__main {
-  min-width: 0;
 }
 
 .header-bar .brand {

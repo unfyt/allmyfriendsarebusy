@@ -106,8 +106,8 @@ export function InviteJoin() {
 
   return (
     <div className="stack">
-      <div className="header-bar">
-        <div className="header-bar__main">
+      <header className="header-bar">
+        <div className="header-bar__nav">
           <div className="scrap-lift scrap-lift--inline">
             <Link to="/" className="brand">
               allmyfriendsarebusy
@@ -116,12 +116,14 @@ export function InviteJoin() {
               </span>
             </Link>
           </div>
-          <div className="muted">{event.title}</div>
-          <div className="tz-pill" title="Event timezone">
-            {event.timezone}
-          </div>
         </div>
-      </div>
+        <p className="header-bar__meta" title="Event timezone">
+          <span>{event.timezone}</span>
+        </p>
+        <h1 className="hang-title">
+          <span className="hang-title__text">{event.title}</span>
+        </h1>
+      </header>
 
       <form className="sheet stack lobby" onSubmit={onContinue}>
         <h2 className="lobby__title">Who are you for this hang?</h2>

@@ -8,6 +8,7 @@ import { HeatmapGrid } from '../components/HeatmapGrid'
 import { PaintGrid } from '../components/PaintGrid'
 import { rankBestWindows, whoIsFree } from '../domain/bestWindows'
 import { CHANGE_NAME_EVENT } from '../components/DisplayNameChip'
+import { HeaderVariantSwitcher } from '../components/HeaderVariantSwitcher'
 import { loadDisplayName, saveDisplayName } from '../domain/displayName'
 import { announcementText, buildIcs, downloadIcs } from '../domain/ics'
 import { normalizeDisplayName } from '../domain/ids'
@@ -389,8 +390,8 @@ export function EventPage() {
 
   return (
     <div className="stack">
-      <div className="header-bar">
-        <div className="header-bar__main">
+      <header className="header-bar">
+        <div className="header-bar__nav">
           <div className="scrap-lift scrap-lift--inline">
             <Link to="/" className="brand">
               allmyfriendsarebusy
@@ -399,19 +400,25 @@ export function EventPage() {
               </span>
             </Link>
           </div>
-          <div className="muted">{event.title}</div>
-          <div className="tz-pill" title="Event timezone">
-            {phase === 'paint' ? (
-              <>
-                <span className={`status-dot ${saveState === 'saving' ? 'saving' : saveState === 'error' ? 'error' : ''}`} />
-                {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Save error' : 'Saved'}
-                {' · '}
-              </>
-            ) : null}
-            {event.timezone}
-          </div>
         </div>
-      </div>
+        <p className="header-bar__meta" title="Save status and event timezone">
+          {phase === 'paint' ? (
+            <>
+              <span
+                className={`status-dot ${saveState === 'saving' ? 'saving' : saveState === 'error' ? 'error' : ''}`}
+              />
+              <span>{saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Save error' : 'Saved'}</span>
+              <span className="header-bar__meta-sep" aria-hidden="true">
+                ·
+              </span>
+            </>
+          ) : null}
+          <span>{event.timezone}</span>
+        </p>
+        <h1 className="hang-title">
+          <span className="hang-title__text">{event.title}</span>
+        </h1>
+      </header>
 
       {locked && lockWindow ? (
         <div className="banner">
@@ -676,6 +683,8 @@ export function EventPage() {
               </div>
             </div>
           ) : null}
+
+          <HeaderVariantSwitcher />
         </>
       ) : null}
 
