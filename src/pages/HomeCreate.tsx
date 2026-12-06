@@ -326,11 +326,6 @@ export function HomeCreate() {
         {usingMockStore ? (
           <p className="muted">Local mock store — no Cloudflare needed for this demo.</p>
         ) : null}
-        <p className="muted">
-          <Link className="scrap-link" to="/mockups">
-            Browse scrapbook / chalk UI mockups →
-          </Link>
-        </p>
       </form>
     </div>
   )
