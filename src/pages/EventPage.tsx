@@ -4,7 +4,6 @@ import { store } from '../api/client'
 import { BestTimes } from '../components/BestTimes'
 import { DayHeatmapGrid } from '../components/DayHeatmapGrid'
 import { DayPaintGrid } from '../components/DayPaintGrid'
-import { GridVariantSwitcher } from '../components/GridVariantSwitcher'
 import { HeatmapGrid } from '../components/HeatmapGrid'
 import { PaintGrid } from '../components/PaintGrid'
 import { rankBestWindows, whoIsFree } from '../domain/bestWindows'
@@ -613,8 +612,6 @@ export function EventPage() {
               </div>
             </div>
           ) : null}
-
-          <GridVariantSwitcher />
         </>
       ) : null}
     </div>
