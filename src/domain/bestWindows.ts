@@ -8,14 +8,45 @@ import {
 } from './slots'
 import type { BestWindow, EventConfig, Respondent } from './types'
 
+/**
+ * True when the bitset has at least one free (painted) slot.
+ * Empty painters (paint then clear) must not count toward free totals.
+ * Temporary until invitees are hard-included in denominators.
+ */
+export function hasAnyFreeBits(event: EventConfig, freeBits: string): boolean {
+  const n = totalSlots(event)
+  if (n === 0) return false
+  const bytes = Math.ceil(n / 8)
+  const bits = bitsFromBase64url(freeBits, bytes)
+  const fullBytes = n >> 3
+  for (let i = 0; i < fullBytes; i++) {
+    if (bits[i]) return true
+  }
+  const rem = n & 7
+  if (rem) {
+    const last = bits[fullBytes] ?? 0
+    if (last & ((1 << rem) - 1)) return true
+  }
+  return false
+}
+
+/** Respondents who painted at least one free bit (excludes fully cleared). */
+export function respondentsWithFreePaint(
+  event: EventConfig,
+  respondents: Respondent[],
+): Respondent[] {
+  return respondents.filter((r) => hasAnyFreeBits(event, r.freeBits))
+}
+
 export function freeCounts(
   event: EventConfig,
   respondents: Respondent[],
 ): number[] {
+  const active = respondentsWithFreePaint(event, respondents)
   const n = totalSlots(event)
   const counts = Array.from({ length: n }, () => 0)
   const bytes = Math.ceil(n / 8)
-  for (const r of respondents) {
+  for (const r of active) {
     const bits = bitsFromBase64url(r.freeBits, bytes)
     for (let i = 0; i < n; i++) {
       if (getBit(bits, i)) counts[i]!++
@@ -27,21 +58,22 @@ export function freeCounts(
 /**
  * Rank contiguous windows by overlap strength.
  * Hours: stays within a day. Days: ranks contiguous free-day ranges.
+ * Denominator is only respondents with some painted free bits.
  */
 export function rankBestWindows(
   event: EventConfig,
   respondents: Respondent[],
   limit = 3,
 ): BestWindow[] {
-  const counts = freeCounts(event, respondents)
+  const active = respondentsWithFreePaint(event, respondents)
+  const counts = freeCounts(event, active)
   const n = counts.length
   const perDay = slotsPerDay(event)
   const preferred =
     event.preferredWindowSlots ??
     (isDaysMode(event) ? 1 : Math.max(1, Math.round(120 / event.slotMinutes)))
-  const totalRespondents = respondents.length
+  const totalRespondents = active.length
   if (n === 0 || totalRespondents === 0) return []
-
   type Cand = { start: number; end: number; floor: number; score: number }
   const cands: Cand[] = []
 
@@ -98,10 +130,11 @@ export function whoIsFree(
   respondents: Respondent[],
   slotIndex: number,
 ): { free: string[]; busy: string[] } {
+  const active = respondentsWithFreePaint(event, respondents)
   const bytes = Math.ceil(totalSlots(event) / 8)
   const free: string[] = []
   const busy: string[] = []
-  for (const r of respondents) {
+  for (const r of active) {
     const bits = bitsFromBase64url(r.freeBits, bytes)
     if (getBit(bits, slotIndex)) free.push(r.displayName)
     else busy.push(r.displayName)

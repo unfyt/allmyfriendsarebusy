@@ -1,5 +1,5 @@
 import { formatSlotClock, slotsPerDay } from '../domain/slots'
-import { freeCounts, whoIsFree } from '../domain/bestWindows'
+import { freeCounts, respondentsWithFreePaint, whoIsFree } from '../domain/bestWindows'
 import type { EventConfig, Respondent } from '../domain/types'
 
 interface HeatmapGridProps {
@@ -28,8 +28,9 @@ export function HeatmapGrid({
   onSelectSlot,
 }: HeatmapGridProps) {
   const perDay = slotsPerDay(event)
-  const counts = freeCounts(event, respondents)
-  const total = respondents.length
+  const active = respondentsWithFreePaint(event, respondents)
+  const counts = freeCounts(event, active)
+  const total = active.length
   const labels = Array.from({ length: perDay }, (_, i) =>
     formatSlotClock(event.startHour, i, event.slotMinutes),
   )
@@ -50,7 +51,7 @@ export function HeatmapGrid({
               const index = dayIndex * perDay + slotInDay
               const count = counts[index] ?? 0
               const selected = selectedSlot === index
-              const { free, busy } = whoIsFree(event, respondents, index)
+              const { free, busy } = whoIsFree(event, active, index)
               return (
                 <button
                   key={slotInDay}
