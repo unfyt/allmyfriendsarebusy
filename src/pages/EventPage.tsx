@@ -419,92 +419,6 @@ export function EventPage() {
         </div>
       ) : null}
 
-      {phase === 'name' || phase === 'paint' ? (
-        <RoomInviteBar
-          shortCode={event.shortCode}
-          linkCopied={linkCopied}
-          onCopyLink={() => void copyLink()}
-          onInviteFriend={openInvite}
-        />
-      ) : null}
-
-      {inviteOpen ? (
-        <div className="sheet stack invite-friend" role="dialog" aria-labelledby="invite-friend-title">
-          <p className="invite-friend__hang muted">{event.title}</p>
-          <h2 id="invite-friend-title" className="invite-friend__title">
-            Invite a friend
-            <span className="invite-friend__heart" aria-hidden="true">
-              ♥
-            </span>
-          </h2>
-
-          {inviteLink ? (
-            <>
-              <p className="muted">
-                Invite ready for <strong>{inviteName}</strong>. SMS is stubbed — copy the link for now.
-              </p>
-              <input readOnly value={inviteLink} onFocus={(e) => e.currentTarget.select()} />
-              <div className="row">
-                <div className="scrap-lift">
-                  <button type="button" className="btn" onClick={() => void copyInviteLink()}>
-                    {inviteLinkCopied ? 'Copied' : 'Copy /i/ link'}
-                  </button>
-                </div>
-                <button type="button" className="btn ghost" onClick={closeInvite}>
-                  Done
-                </button>
-              </div>
-            </>
-          ) : (
-            <form className="stack" onSubmit={(e) => void submitInvite(e)}>
-              <div className="field">
-                <label htmlFor="inviteFriendName">Friend&apos;s name</label>
-                <input
-                  id="inviteFriendName"
-                  value={inviteName}
-                  onChange={(e) => setInviteName(e.target.value)}
-                  placeholder="Maya"
-                  autoComplete="off"
-                  maxLength={40}
-                  autoFocus
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="inviteFriendPhone">Phone number</label>
-                <input
-                  id="inviteFriendPhone"
-                  value={invitePhone}
-                  onChange={(e) => setInvitePhone(e.target.value)}
-                  placeholder="+1 416…"
-                  inputMode="tel"
-                  autoComplete="tel"
-                />
-              </div>
-              <label className="invite-friend__consent">
-                <input
-                  type="checkbox"
-                  checked={inviteConsent}
-                  onChange={(e) => setInviteConsent(e.target.checked)}
-                />
-                <span>I have their okay to text about this hang.</span>
-              </label>
-              <p className="invite-friend__stop muted">
-                STOP: Only invite people who want to hear about our hangs.
-              </p>
-              {inviteError ? <p className="error">{inviteError}</p> : null}
-              <div className="scrap-lift">
-                <button className="btn" type="submit" disabled={inviteBusy}>
-                  {inviteBusy ? 'Creating…' : 'Send invite'}
-                </button>
-              </div>
-              <button type="button" className="btn ghost" onClick={closeInvite} disabled={inviteBusy}>
-                Cancel
-              </button>
-            </form>
-          )}
-        </div>
-      ) : null}
-
       {phase === 'share' ? (
         <div className="sheet stack">
           <h2>Share the link</h2>
@@ -763,6 +677,97 @@ export function EventPage() {
             </div>
           ) : null}
         </>
+      ) : null}
+
+      {phase === 'name' || phase === 'paint' ? (
+        <div className={`room-invite-dock${inviteOpen ? ' room-invite-dock--open' : ''}`}>
+          <div className="scrap-lift scrap-lift--soft room-invite-dock__bar">
+            <RoomInviteBar
+              shortCode={event.shortCode}
+              linkCopied={linkCopied}
+              onCopyLink={() => void copyLink()}
+              onInviteFriend={openInvite}
+            />
+          </div>
+          {inviteOpen ? (
+            <div className="scrap-lift room-invite-dock__sheet">
+              <div className="sheet stack invite-friend" role="dialog" aria-labelledby="invite-friend-title">
+                <p className="invite-friend__hang muted">{event.title}</p>
+                <h2 id="invite-friend-title" className="invite-friend__title">
+                  Invite a friend
+                  <span className="invite-friend__heart" aria-hidden="true">
+                    ♥
+                  </span>
+                </h2>
+
+                {inviteLink ? (
+                  <>
+                    <p className="muted">
+                      Invite ready for <strong>{inviteName}</strong>. SMS is stubbed — copy the link for now.
+                    </p>
+                    <input readOnly value={inviteLink} onFocus={(e) => e.currentTarget.select()} />
+                    <div className="row">
+                      <div className="scrap-lift">
+                        <button type="button" className="btn" onClick={() => void copyInviteLink()}>
+                          {inviteLinkCopied ? 'Copied' : 'Copy /i/ link'}
+                        </button>
+                      </div>
+                      <button type="button" className="btn ghost" onClick={closeInvite}>
+                        Done
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <form className="stack" onSubmit={(e) => void submitInvite(e)}>
+                    <div className="field">
+                      <label htmlFor="inviteFriendName">Friend&apos;s name</label>
+                      <input
+                        id="inviteFriendName"
+                        value={inviteName}
+                        onChange={(e) => setInviteName(e.target.value)}
+                        placeholder="Maya"
+                        autoComplete="off"
+                        maxLength={40}
+                        autoFocus
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="inviteFriendPhone">Phone number</label>
+                      <input
+                        id="inviteFriendPhone"
+                        value={invitePhone}
+                        onChange={(e) => setInvitePhone(e.target.value)}
+                        placeholder="+1 416…"
+                        inputMode="tel"
+                        autoComplete="tel"
+                      />
+                    </div>
+                    <label className="invite-friend__consent">
+                      <input
+                        type="checkbox"
+                        checked={inviteConsent}
+                        onChange={(e) => setInviteConsent(e.target.checked)}
+                      />
+                      <span>I have their okay to text about this hang.</span>
+                    </label>
+                    <p className="invite-friend__stop muted">
+                      STOP: Only invite people who want to hear about our hangs.
+                    </p>
+                    {inviteError ? <p className="error">{inviteError}</p> : null}
+                    <div className="scrap-lift">
+                      <button className="btn" type="submit" disabled={inviteBusy}>
+                        {inviteBusy ? 'Creating…' : 'Send invite'}
+                      </button>
+                    </div>
+                    <button type="button" className="btn ghost" onClick={closeInvite} disabled={inviteBusy}>
+                      Cancel
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </div>
       ) : null}
     </div>
   )

@@ -47,6 +47,10 @@
   --mask-torn-brand: url('../assets/masks/torn-brand.svg');
   --mask-torn-cta: url('../assets/masks/torn-cta.svg');
   --mask-torn-secondary: url('../assets/masks/torn-secondary.svg');
+  /* Mating invite rip — shared tear path + seed; bottom of bar / top of sheet */
+  --mask-torn-invite-bottom: url('../assets/masks/torn-invite-rip-bottom.svg');
+  --mask-torn-invite-top: url('../assets/masks/torn-invite-rip-top.svg');
+  --invite-rip-band: 1.55rem;
   /* Selective scrapbook lift — drop-shadow follows mask alpha of the rip */
   --scrap-lift: drop-shadow(0 5px 7px color-mix(in srgb, var(--ink) 34%, transparent));
   --scrap-lift-soft: drop-shadow(0 4px 6px color-mix(in srgb, var(--ink) 22%, transparent));
@@ -1133,7 +1137,6 @@ textarea {
 /* Soften in-room invite chrome on the name lobby so mock-4 form leads */
 .stack:has(.lobby) .room-invite {
   opacity: 0.92;
-  box-shadow: 1px 2px 0 color-mix(in srgb, var(--ink) 8%, transparent);
   transform: rotate(-0.3deg);
 }
 
@@ -1235,6 +1238,34 @@ textarea {
   backdrop-filter: none;
 }
 
+/* Bottom dock: room code scrap + optional invite sheet with mating rips */
+.room-invite-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 0.35rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.room-invite-dock__bar,
+.room-invite-dock__sheet {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Nest the sheet under the bar so the shared rip line reads as one tear */
+.room-invite-dock--open .room-invite-dock__sheet {
+  margin-top: calc(var(--invite-rip-band) * -0.72);
+  position: relative;
+  z-index: 0;
+}
+
+.room-invite-dock--open .room-invite-dock__bar {
+  position: relative;
+  z-index: 1;
+}
+
 /* In-room invite strip — code + copy, not a full share sheet. */
 .room-invite {
   display: flex;
@@ -1242,17 +1273,31 @@ textarea {
   justify-content: space-between;
   gap: 0.75rem;
   min-width: 0;
-  padding: 0.7rem 0.9rem;
+  /* Extra bottom pad so controls clear the deckle */
+  padding: 0.7rem 0.9rem calc(0.7rem + var(--invite-rip-band) * 0.55);
   background-color: color-mix(in srgb, var(--scrap) 92%, transparent);
   background-image: var(--paper-grain-fine);
   background-size: 150px 150px;
   background-blend-mode: soft-light;
   border: none;
-  border-bottom: 2px dashed color-mix(in srgb, var(--washi) 40%, var(--line));
   border-radius: 0;
-  box-shadow: 1px 3px 8px color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: none;
   transform: rotate(-0.45deg);
   animation: pop-in 420ms 40ms ease-out both;
+  /*
+   * Body solid + irregular bottom rip band (displacement SVG, not uniform clip).
+   * Lift lives on .scrap-lift parent so the shadow follows the masked rip.
+   */
+  -webkit-mask-image: linear-gradient(#000 0 0), var(--mask-torn-invite-bottom);
+  mask-image: linear-gradient(#000 0 0), var(--mask-torn-invite-bottom);
+  -webkit-mask-size: 100% calc(100% - var(--invite-rip-band) + 1px), 100% var(--invite-rip-band);
+  mask-size: 100% calc(100% - var(--invite-rip-band) + 1px), 100% var(--invite-rip-band);
+  -webkit-mask-position: top, bottom;
+  mask-position: top, bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
 }
 
 .room-invite__code-block {
@@ -1326,10 +1371,32 @@ textarea {
   }
 }
 
-/* Invite-a-friend sheet — mock 1 fields, live B3 chrome */
+/* Invite-a-friend sheet — mock 1 fields, live B3 chrome; top rip mates bar bottom */
 .invite-friend {
   gap: 1rem;
   animation: pop-in 420ms ease-out both;
+  /* Clear the mating deckle; hide default sheet washi so the rip reads clean */
+  padding-top: calc(1.45rem + var(--invite-rip-band) * 0.45);
+  box-shadow: none;
+  /*
+   * Body solid + opposite top rip (same tear path/seed as .room-invite bottom).
+   * Shadow cast by .room-invite-dock__sheet .scrap-lift wrapper.
+   */
+  -webkit-mask-image: linear-gradient(#000 0 0), var(--mask-torn-invite-top);
+  mask-image: linear-gradient(#000 0 0), var(--mask-torn-invite-top);
+  -webkit-mask-size: 100% calc(100% - var(--invite-rip-band) + 1px), 100% var(--invite-rip-band);
+  mask-size: 100% calc(100% - var(--invite-rip-band) + 1px), 100% var(--invite-rip-band);
+  -webkit-mask-position: bottom, top;
+  mask-position: bottom, top;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
+}
+
+.invite-friend.sheet::before,
+.invite-friend.sheet::after {
+  display: none;
 }
 
 .invite-friend__hang {
