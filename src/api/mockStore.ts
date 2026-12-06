@@ -226,13 +226,13 @@ export class MockEventStore implements EventStore {
     db.invites[token] = invite
     save(db)
 
-    // SMS stub — Twilio not wired in mock either.
+    // Local mock never hits Twilio — invite + link still succeed.
     return {
       token,
       displayName,
       eventId: input.eventId,
       status: 'created',
-      sms: { queued: false, reason: 'stubbed_no_twilio', smsCount: 0 },
+      sms: { status: 'skipped', reason: 'mock_no_twilio', smsCount: 0 },
     }
   }
 

@@ -79,6 +79,7 @@ export class HttpEventStore implements EventStore {
         displayName: input.displayName,
         phone: input.phone,
         consent: input.consent,
+        organizerName: input.organizerName,
       }),
     })
   }

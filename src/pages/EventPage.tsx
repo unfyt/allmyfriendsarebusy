@@ -32,7 +32,7 @@ import {
 } from '../domain/slots'
 import { setDocumentMeta } from '../domain/meta'
 import { rememberRecentHang } from '../domain/recentHangs'
-import type { EventSnapshot } from '../domain/types'
+import type { EventSnapshot, SmsSendResult } from '../domain/types'
 import { eventShareUrl, inviteShareUrl } from '../domain/urls'
 
 type Phase = 'loading' | 'share' | 'name' | 'paint' | 'error'
@@ -65,6 +65,7 @@ export function EventPage() {
   const [inviteBusy, setInviteBusy] = useState(false)
   const [inviteError, setInviteError] = useState('')
   const [inviteLink, setInviteLink] = useState('')
+  const [inviteSms, setInviteSms] = useState<SmsSendResult | null>(null)
   const [inviteLinkCopied, setInviteLinkCopied] = useState(false)
   const saveTimer = useRef<number | null>(null)
   const linkCopiedTimer = useRef<number | null>(null)
@@ -234,6 +235,7 @@ export function EventPage() {
     setInviteConsent(false)
     setInviteError('')
     setInviteLink('')
+    setInviteSms(null)
     setInviteLinkCopied(false)
     setInviteOpen(true)
   }
@@ -267,9 +269,11 @@ export function EventPage() {
         displayName: cleaned,
         phone: invitePhone,
         consent: true,
+        organizerName: normalizeDisplayName(name) || undefined,
       })
-      const link = inviteShareUrl(created.token)
+      const link = created.joinUrl || inviteShareUrl(created.token)
       setInviteLink(link)
+      setInviteSms(created.sms ?? null)
       setInviteName(created.displayName)
     } catch (err) {
       setInviteError(err instanceof Error ? err.message : 'Could not create invite')
@@ -715,9 +719,7 @@ export function EventPage() {
 
                 {inviteLink ? (
                   <>
-                    <p className="muted">
-                      Invite ready for <strong>{inviteName}</strong>. SMS is stubbed — copy the link for now.
-                    </p>
+                    <p className="muted">{inviteSmsStatusMessage(inviteName, inviteSms)}</p>
                     <input readOnly value={inviteLink} onFocus={(e) => e.currentTarget.select()} />
                     <div className="row">
                       <div className="scrap-lift">
@@ -784,6 +786,34 @@ export function EventPage() {
       ) : null}
     </div>
   )
+}
+
+function inviteSmsStatusMessage(inviteeName: string, sms: SmsSendResult | null): string {
+  if (!sms) {
+    return `Invite ready for ${inviteeName}. Copy the link to share.`
+  }
+  if (sms.status === 'sent') {
+    return `Texted ${inviteeName}. Link below if they need it again.`
+  }
+  if (sms.status === 'error') {
+    return `Invite saved for ${inviteeName}, but SMS failed — copy the link.`
+  }
+  switch (sms.reason) {
+    case 'missing_twilio_config':
+    case 'mock_no_twilio':
+      return `Invite ready for ${inviteeName}. SMS isn’t configured yet — copy the link.`
+    case 'kill_switch':
+      return `Invite ready for ${inviteeName}. SMS is paused — copy the link.`
+    case 'phone_event_cap':
+    case 'kind_already_sent':
+      return `Invite ready for ${inviteeName}. That number already hit the SMS cap — copy the link.`
+    case 'daily_cap':
+      return `Invite ready for ${inviteeName}. Daily SMS cap hit — copy the link.`
+    case 'opted_out':
+      return `Invite ready for ${inviteeName}. That number opted out of texts — copy the link.`
+    default:
+      return `Invite ready for ${inviteeName}. SMS skipped — copy the link.`
+  }
 }
 
 function RoomInviteBar({

@@ -6,7 +6,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "db:init": "wrangler d1 execute amfab --remote --file=./schema.sql",
-    "db:migrate-invites": "wrangler d1 execute amfab --remote --file=./migrations/002_invites.sql"
+    "db:migrate-invites": "wrangler d1 execute amfab --remote --file=./migrations/002_invites.sql",
+    "db:migrate-sms-opt-outs": "wrangler d1 execute amfab --remote --file=./migrations/003_sms_opt_outs.sql"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20251125.0",
