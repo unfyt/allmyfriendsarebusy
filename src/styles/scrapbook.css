@@ -42,9 +42,9 @@
    */
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.82'/%3E%3C/svg%3E");
   --paper-grain-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.78'/%3E%3C/svg%3E");
-  /* Selective scrapbook lift — mostly downward so overflow-x doesn't eat it */
-  --scrap-lift: drop-shadow(1px 5px 8px color-mix(in srgb, var(--ink) 36%, transparent));
-  --scrap-lift-soft: drop-shadow(0 4px 7px color-mix(in srgb, var(--ink) 26%, transparent));
+  /* Selective scrapbook lift — box-shadow (reliable vs clip-path + filter) */
+  --scrap-shadow: 1px 5px 12px color-mix(in srgb, var(--ink) 30%, transparent);
+  --scrap-shadow-soft: 0 4px 10px color-mix(in srgb, var(--ink) 20%, transparent);
   color: var(--ink);
   background: var(--paper);
   font-family: var(--font-hand);
@@ -100,8 +100,7 @@ textarea {
   /* Looser mock-4 spacing; name chip still top-right. */
   padding: 1.35rem 1.15rem 3.5rem;
   position: relative;
-  /* Keep shadows visible; html overflow-x catches thin-screen bleed */
-  overflow-x: visible;
+  overflow-x: clip;
 }
 
 /* Corner washi tape (mock 4) */
@@ -285,37 +284,10 @@ textarea {
   /* soft-light keeps cream paper; multiply was turning scraps concrete-grey */
   background-blend-mode: soft-light, overlay, normal;
   padding: 0.55rem 0.85rem 0.5rem 0.75rem;
-  box-shadow: none;
-  /* drop-shadow follows deckle alpha; box-shadow would be clipped */
-  filter: var(--scrap-lift);
-  /* Irregular torn edge */
-  clip-path: polygon(
-    0.8% 6%,
-    3% 1.5%,
-    12% 4%,
-    22% 0.5%,
-    38% 3%,
-    52% 0%,
-    68% 2.5%,
-    82% 0.5%,
-    94% 3%,
-    100% 8%,
-    98.5% 22%,
-    100% 42%,
-    98% 62%,
-    100% 82%,
-    96% 100%,
-    78% 97%,
-    62% 100%,
-    48% 96.5%,
-    32% 100%,
-    18% 97%,
-    6% 100%,
-    0% 88%,
-    1.5% 68%,
-    0% 48%,
-    2% 28%
-  );
+  /* Organic scrap edge + real lift (clip-path was eating filter shadows) */
+  border-radius: 3px 10px 4px 9px / 9px 3px 11px 4px;
+  box-shadow: var(--scrap-shadow);
+  filter: none;
 }
 
 .brand__heart {
@@ -685,7 +657,8 @@ textarea {
 .btn {
   appearance: none;
   border: none;
-  border-radius: 0;
+  /* Chalky torn-ish radius — keeps box-shadow visible (clip-path hid lifts) */
+  border-radius: 4px 14px 5px 12px / 12px 5px 14px 4px;
   padding: 0.95rem 1.35rem 0.9rem;
   background-color: var(--washi);
   background-image: var(--paper-grain), var(--paper-grain-fine);
@@ -697,46 +670,21 @@ textarea {
   font-size: 1.2rem;
   letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: none;
-  clip-path: polygon(
-    1% 8%,
-    4% 2%,
-    14% 5%,
-    28% 0%,
-    42% 4%,
-    58% 1%,
-    72% 5%,
-    86% 0%,
-    96% 6%,
-    100% 18%,
-    98% 38%,
-    100% 58%,
-    97% 78%,
-    100% 92%,
-    92% 100%,
-    74% 97%,
-    56% 100%,
-    38% 96%,
-    22% 100%,
-    8% 96%,
-    0% 86%,
-    2% 66%,
-    0% 44%,
-    3% 24%
-  );
-  transition: transform 180ms ease, filter 180ms ease;
-  /* Primary CTAs get the selective scrapbook lift */
-  filter: var(--scrap-lift) saturate(1.02);
+  box-shadow: var(--scrap-shadow);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+  filter: saturate(1.02);
 }
 
 .btn:hover {
   transform: translateY(-2px) rotate(-0.4deg);
-  filter: var(--scrap-lift) saturate(1.08) brightness(1.03);
+  box-shadow: 1px 7px 14px color-mix(in srgb, var(--ink) 34%, transparent);
+  filter: saturate(1.08) brightness(1.03);
 }
 
 .btn:active {
   transform: translateY(1px) rotate(0.2deg);
-  filter: var(--scrap-lift-soft) saturate(0.98);
+  box-shadow: var(--scrap-shadow-soft);
+  filter: saturate(0.98);
 }
 
 .btn.secondary {
@@ -745,8 +693,9 @@ textarea {
   background-size: 140px 140px;
   background-blend-mode: soft-light;
   color: var(--ink);
-  /* Texture yes; skip the stronger lift so only primaries pop */
-  filter: saturate(1);
+  /* Texture yes; lighter lift so primaries stay the focus */
+  box-shadow: var(--scrap-shadow-soft);
+  filter: none;
 }
 
 .btn.secondary:hover {
@@ -759,7 +708,7 @@ textarea {
   color: var(--ink);
   padding: 0.35rem 0.15rem;
   box-shadow: none;
-  clip-path: none;
+  border-radius: 0;
   text-decoration: none;
   font-family: var(--font-hand);
   font-weight: 400;
@@ -778,6 +727,7 @@ textarea {
   cursor: not-allowed;
   transform: none;
   filter: none;
+  box-shadow: none;
 }
 
 .mode-toggle {
@@ -1034,33 +984,19 @@ textarea {
 }
 
 .banner {
-  border-radius: 0;
+  border-radius: 4px 12px 5px 11px / 11px 4px 13px 5px;
   padding: 0.9rem 1.1rem;
   background-color: var(--washi);
   background-image: var(--paper-grain-fine);
   background-size: 140px 140px;
   background-blend-mode: soft-light;
   color: var(--cta-fg);
-  box-shadow: none;
+  box-shadow: var(--scrap-shadow-soft);
   transform: rotate(-0.6deg);
   animation: pop-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   font-family: var(--font-cta);
   font-weight: 600;
-  filter: var(--scrap-lift-soft);
-  clip-path: polygon(
-    1% 6%,
-    12% 0%,
-    40% 3%,
-    70% 0%,
-    95% 4%,
-    100% 20%,
-    98% 70%,
-    100% 95%,
-    80% 100%,
-    40% 97%,
-    5% 100%,
-    0% 80%
-  );
+  filter: none;
 }
 
 /* Name lobby — floats on coral field, closest to mock 4 */
