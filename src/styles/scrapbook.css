@@ -57,7 +57,8 @@
   --scrap-shadow: 0 5px 12px color-mix(in srgb, var(--ink) 26%, transparent);
   --scrap-shadow-soft: 0 4px 10px color-mix(in srgb, var(--ink) 18%, transparent);
   color: var(--ink);
-  background: var(--paper);
+  /* Flat fallback only — textured field lives on html so safe-area / overscroll stay grained. */
+  background-color: var(--paper);
   font-family: var(--font-hand);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -71,21 +72,30 @@
 html,
 body,
 #root {
-  min-height: 100%;
   margin: 0;
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+/* Older iOS Safari without dvh — fill the visual viewport including safe areas. */
+@supports not (min-height: 100dvh) {
+  html,
+  body,
+  #root {
+    min-height: -webkit-fill-available;
+  }
 }
 
 html {
   overflow-x: hidden;
-}
-
-body {
   /*
-   * Raw paper field — irregular density, not a uniform noise blanket:
-   * soft blotches + coarse/medium/fine grain at mismatched sizes & offsets.
+   * Raw paper field on html (not body) so viewport-fit=cover safe-area bands,
+   * notch/home-indicator gutters, and rubber-band overscroll stay textured —
+   * not flat --paper fills.
    * scroll (not fixed) avoids hard blend-mode banding on mobile screenshots.
    */
-  background:
+  background-color: var(--paper);
+  background-image:
     radial-gradient(ellipse 55% 40% at 92% 6%, color-mix(in srgb, var(--washi-2) 18%, transparent), transparent 55%),
     radial-gradient(ellipse 40% 30% at 8% 88%, color-mix(in srgb, var(--washi) 14%, transparent), transparent 55%),
     radial-gradient(ellipse 32% 24% at 20% 28%, color-mix(in srgb, var(--ink) 7%, transparent), transparent 72%),
@@ -128,6 +138,11 @@ body {
     normal;
 }
 
+body,
+#root {
+  background: transparent;
+}
+
 /* Wrapper so drop-shadow follows masked rip (mask on child, filter on parent) */
 .scrap-lift {
   display: block;
@@ -163,10 +178,28 @@ textarea {
   max-width: 100%;
   margin: 0 auto;
   min-height: 100dvh;
-  /* Looser mock-4 spacing; name chip still top-right. Extra bottom pad for CTA drop-shadows. */
-  padding: 1.35rem 1.25rem 4rem;
+  /*
+   * Content clears notch / home indicator; paper grain stays on html behind
+   * env(safe-area-inset-*) so those bands are not flat fills.
+   * Extra bottom pad for CTA drop-shadows + home-indicator inset.
+   * constant() for pre-env() iOS; env() overrides when supported.
+   */
+  padding-top: calc(1.35rem + constant(safe-area-inset-top));
+  padding-top: calc(1.35rem + env(safe-area-inset-top, 0px));
+  padding-right: calc(1.25rem + constant(safe-area-inset-right));
+  padding-right: calc(1.25rem + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(4rem + constant(safe-area-inset-bottom));
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(1.25rem + constant(safe-area-inset-left));
+  padding-left: calc(1.25rem + env(safe-area-inset-left, 0px));
   position: relative;
   overflow-x: clip;
+}
+
+@supports not (min-height: 100dvh) {
+  .app-shell {
+    min-height: -webkit-fill-available;
+  }
 }
 
 /* Corner washi tape (mock 4) */
