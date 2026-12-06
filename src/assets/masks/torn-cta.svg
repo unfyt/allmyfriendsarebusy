@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" preserveAspectRatio="none">
+  <defs>
+    <filter id="tear" x="-10%" y="-16%" width="120%" height="132%">
+      <feTurbulence type="turbulence" baseFrequency="0.055 0.11" numOctaves="4" seed="19" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <!-- Aggressive deckle — deeper bites on the ends like the north-star Continue scrap -->
+  <path fill="#fff" filter="url(#tear)" d="
+    M14,34
+    L22,12 L44,28 L62,8 L88,26 L112,6 L140,30 L166,9 L196,27 L222,5 L252,29 L280,8 L308,26 L338,7 L366,28 L392,11 L408,22
+    L414,40 L404,58 L416,76 L405,94 L412,108
+    L388,114 L358,100 L328,116 L296,102 L264,118 L232,101 L198,117 L166,100 L132,116 L98,101 L66,115 L36,102 L14,112 L6,100
+    L16,78 L4,58 L15,42 Z"/>
+</svg>

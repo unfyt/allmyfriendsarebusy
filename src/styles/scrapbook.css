@@ -37,14 +37,21 @@
   --font-cta: 'Fraunces', 'Times New Roman', serif;
   --col-width: min(100vw, 28rem);
   /*
-   * Shared paper grain tiles (SVG fractalNoise). Reused as background-image —
-   * not per-element SVG filters — so mobile cost stays low.
+   * Messy paper grain — several frequencies + offsets so it is not an even blanket.
+   * Tiled SVG noise only (no per-node live filters) for mobile cost.
    */
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.82'/%3E%3C/svg%3E");
-  --paper-grain-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.78'/%3E%3C/svg%3E");
-  /* Selective scrapbook lift — box-shadow (reliable vs clip-path + filter) */
-  --scrap-shadow: 1px 5px 12px color-mix(in srgb, var(--ink) 30%, transparent);
-  --scrap-shadow-soft: 0 4px 10px color-mix(in srgb, var(--ink) 20%, transparent);
+  --paper-grain-coarse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 280'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.28' numOctaves='2' stitchTiles='stitch' seed='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.7'/%3E%3C/svg%3E");
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch' seed='11'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.75'/%3E%3C/svg%3E");
+  --paper-grain-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.35' numOctaves='2' stitchTiles='stitch' seed='23'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.7'/%3E%3C/svg%3E");
+  /* Displacement-torn masks (unique seeds — not repeating clip polygons) */
+  --mask-torn-brand: url('../assets/masks/torn-brand.svg');
+  --mask-torn-cta: url('../assets/masks/torn-cta.svg');
+  --mask-torn-secondary: url('../assets/masks/torn-secondary.svg');
+  /* Selective scrapbook lift — drop-shadow follows mask alpha of the rip */
+  --scrap-lift: drop-shadow(0 5px 7px color-mix(in srgb, var(--ink) 34%, transparent));
+  --scrap-lift-soft: drop-shadow(0 4px 6px color-mix(in srgb, var(--ink) 22%, transparent));
+  --scrap-shadow: 0 5px 12px color-mix(in srgb, var(--ink) 26%, transparent);
+  --scrap-shadow-soft: 0 4px 10px color-mix(in srgb, var(--ink) 18%, transparent);
   color: var(--ink);
   background: var(--paper);
   font-family: var(--font-hand);
@@ -69,16 +76,73 @@ html {
 }
 
 body {
-  /* Raw paper field: dual grain + chalky coral wash (fixed only here for perf) */
+  /*
+   * Raw paper field — irregular density, not a uniform noise blanket:
+   * blotches + coarse/fine grain at mismatched sizes & offsets + fiber streaks.
+   */
   background:
     radial-gradient(ellipse 55% 40% at 92% 6%, color-mix(in srgb, var(--washi-2) 22%, transparent), transparent 52%),
     radial-gradient(ellipse 40% 30% at 8% 88%, color-mix(in srgb, var(--washi) 16%, transparent), transparent 55%),
-    var(--paper-grain-fine),
+    radial-gradient(ellipse 28% 22% at 22% 30%, color-mix(in srgb, var(--ink) 10%, transparent), transparent 70%),
+    radial-gradient(ellipse 34% 18% at 70% 48%, color-mix(in srgb, #fff 14%, transparent), transparent 68%),
+    radial-gradient(ellipse 20% 28% at 48% 78%, color-mix(in srgb, var(--ink) 8%, transparent), transparent 72%),
+    var(--paper-grain-coarse),
+    var(--paper-grain-coarse),
     var(--paper-grain),
+    var(--paper-grain-fine),
+    repeating-linear-gradient(
+      103deg,
+      transparent 0 11px,
+      color-mix(in srgb, var(--ink) 3.5%, transparent) 11px 12px,
+      transparent 12px 27px
+    ),
+    repeating-linear-gradient(
+      -17deg,
+      transparent 0 19px,
+      color-mix(in srgb, var(--ink) 2.5%, transparent) 19px 20px,
+      transparent 20px 41px
+    ),
     linear-gradient(168deg, var(--paper-top) 0%, var(--paper) 42%, var(--paper-deep) 100%);
-  background-size: auto, auto, 140px 140px, 220px 220px, auto;
+  background-size:
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    310px 270px,
+    240px 320px,
+    170px 190px,
+    95px 110px,
+    auto,
+    auto,
+    auto;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    0 0,
+    0 0,
+    0 0,
+    90px 48px,
+    24px 70px,
+    -30px 40px,
+    0 0,
+    0 0,
+    0 0;
   background-attachment: fixed;
-  background-blend-mode: multiply, normal, overlay, soft-light, normal;
+  background-blend-mode:
+    multiply,
+    normal,
+    multiply,
+    soft-light,
+    multiply,
+    soft-light,
+    overlay,
+    soft-light,
+    overlay,
+    multiply,
+    multiply,
+    normal;
 }
 
 a {
@@ -97,8 +161,8 @@ textarea {
   max-width: 100%;
   margin: 0 auto;
   min-height: 100dvh;
-  /* Looser mock-4 spacing; name chip still top-right. */
-  padding: 1.35rem 1.15rem 3.5rem;
+  /* Looser mock-4 spacing; name chip still top-right. Extra bottom pad for CTA drop-shadows. */
+  padding: 1.35rem 1.25rem 4rem;
   position: relative;
   overflow-x: clip;
 }
@@ -271,6 +335,7 @@ textarea {
   position: relative;
   background-color: var(--scrap);
   background-image:
+    var(--paper-grain-coarse),
     var(--paper-grain-fine),
     var(--paper-grain),
     repeating-linear-gradient(
@@ -280,14 +345,20 @@ textarea {
       color-mix(in srgb, var(--ink) 3%, transparent) 3px,
       color-mix(in srgb, var(--ink) 3%, transparent) 4px
     );
-  background-size: 110px 110px, 170px 170px, auto;
-  /* soft-light keeps cream paper; multiply was turning scraps concrete-grey */
-  background-blend-mode: soft-light, overlay, normal;
-  padding: 0.55rem 0.85rem 0.5rem 0.75rem;
-  /* Organic scrap edge + real lift (clip-path was eating filter shadows) */
-  border-radius: 3px 10px 4px 9px / 9px 3px 11px 4px;
-  box-shadow: var(--scrap-shadow);
-  filter: none;
+  background-size: 200px 160px, 100px 90px, 150px 140px, auto;
+  background-position: -20px 10px, 40px -15px, 0 0, 0 0;
+  background-blend-mode: soft-light, overlay, soft-light, normal;
+  padding: 0.65rem 1rem 0.55rem 0.85rem;
+  border-radius: 0;
+  box-shadow: none;
+  /* Displacement-torn mask + drop-shadow follows the rip alpha */
+  -webkit-mask-image: var(--mask-torn-brand);
+  mask-image: var(--mask-torn-brand);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  filter: var(--scrap-lift);
 }
 
 .brand__heart {
@@ -657,49 +728,63 @@ textarea {
 .btn {
   appearance: none;
   border: none;
-  /* Chalky torn-ish radius — keeps box-shadow visible (clip-path hid lifts) */
-  border-radius: 4px 14px 5px 12px / 12px 5px 14px 4px;
-  padding: 0.95rem 1.35rem 0.9rem;
+  border-radius: 0;
+  padding: 1.05rem 1.4rem 0.95rem;
   background-color: var(--washi);
-  background-image: var(--paper-grain), var(--paper-grain-fine);
-  background-size: 160px 160px, 90px 90px;
-  background-blend-mode: soft-light, overlay;
+  background-image:
+    var(--paper-grain-coarse),
+    var(--paper-grain),
+    var(--paper-grain-fine);
+  background-size: 220px 180px, 140px 120px, 80px 70px;
+  background-position: -40px 20px, 30px -25px, 10px 15px;
+  background-blend-mode: soft-light, overlay, soft-light;
   color: var(--cta-fg);
   font-family: var(--font-cta);
   font-weight: 600;
   font-size: 1.2rem;
   letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: var(--scrap-shadow);
-  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
-  filter: saturate(1.02);
+  box-shadow: none;
+  /* Unique displacement tear (seed 19) — drop-shadow tracks the deckle */
+  -webkit-mask-image: var(--mask-torn-cta);
+  mask-image: var(--mask-torn-cta);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transition: transform 180ms ease, filter 180ms ease;
+  filter: var(--scrap-lift) saturate(1.02);
 }
 
 .btn:hover {
   transform: translateY(-2px) rotate(-0.4deg);
-  box-shadow: 1px 7px 14px color-mix(in srgb, var(--ink) 34%, transparent);
-  filter: saturate(1.08) brightness(1.03);
+  filter: var(--scrap-lift) saturate(1.08) brightness(1.03);
 }
 
 .btn:active {
   transform: translateY(1px) rotate(0.2deg);
-  box-shadow: var(--scrap-shadow-soft);
-  filter: saturate(0.98);
+  filter: var(--scrap-lift-soft) saturate(0.98);
 }
 
 .btn.secondary {
   background-color: var(--scrap);
-  background-image: var(--paper-grain-fine);
-  background-size: 140px 140px;
-  background-blend-mode: soft-light;
+  background-image: var(--paper-grain-coarse), var(--paper-grain-fine);
+  background-size: 200px 160px, 110px 100px;
+  background-position: 15px -10px, -20px 25px;
+  background-blend-mode: soft-light, overlay;
   color: var(--ink);
-  /* Texture yes; lighter lift so primaries stay the focus */
-  box-shadow: var(--scrap-shadow-soft);
-  filter: none;
+  -webkit-mask-image: var(--mask-torn-secondary);
+  mask-image: var(--mask-torn-secondary);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  /* Softer lift — primaries stay the focus */
+  filter: var(--scrap-lift-soft);
 }
 
 .btn.secondary:hover {
-  filter: brightness(1.02);
+  filter: var(--scrap-lift-soft) brightness(1.02);
 }
 
 .btn.ghost {
@@ -709,6 +794,8 @@ textarea {
   padding: 0.35rem 0.15rem;
   box-shadow: none;
   border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
   text-decoration: none;
   font-family: var(--font-hand);
   font-weight: 400;
@@ -830,25 +917,29 @@ textarea {
   border: none;
   background-color: color-mix(in srgb, var(--scrap) 90%, #fff);
   background-image:
+    var(--paper-grain-coarse),
     var(--paper-grain-fine),
     var(--paper-grain),
+    radial-gradient(ellipse 45% 35% at 18% 20%, color-mix(in srgb, var(--ink) 5%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 82% 70%, color-mix(in srgb, var(--ink) 4%, transparent), transparent 72%),
     repeating-linear-gradient(
       0deg,
       transparent,
       transparent 2px,
-      color-mix(in srgb, var(--ink) 2.8%, transparent) 3px
+      color-mix(in srgb, var(--ink) 2.5%, transparent) 3px
     );
-  background-size: 120px 120px, 190px 190px, auto;
-  background-blend-mode: soft-light, overlay, normal;
+  background-size: 260px 220px, 110px 100px, 180px 170px, auto, auto, auto;
+  background-position: -30px 20px, 50px -20px, 10px 40px, 0 0, 0 0, 0 0;
+  background-blend-mode: soft-light, overlay, soft-light, multiply, multiply, normal;
   border-radius: 1px;
   /* Generous inline padding: controls + CTA deckle must clear the paper edge. */
   --sheet-tilt: -0.35deg;
-  padding: 1.45rem 1.4rem 1.7rem;
+  padding: 1.45rem 1.4rem 1.85rem;
   /*
-   * Soft scrapbook lift via box-shadow (no clip-path here) so nested CTA
-   * drop-shadows still paint; grain does the paper work.
+   * Soft scrapbook lift via box-shadow; overflow visible so nested CTA
+   * drop-shadows still paint past the paper edge.
    */
-  box-shadow: 3px 6px 16px color-mix(in srgb, var(--ink) 22%, transparent);
+  box-shadow: var(--scrap-shadow);
   filter: none;
   transform: rotate(var(--sheet-tilt));
   /* backwards only: after the drop, resting transform comes from --sheet-tilt (0 on phones). */
@@ -856,7 +947,7 @@ textarea {
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* Every interactive control in a scrapbook panel stays within the content box. */
@@ -984,19 +1075,26 @@ textarea {
 }
 
 .banner {
-  border-radius: 4px 12px 5px 11px / 11px 4px 13px 5px;
-  padding: 0.9rem 1.1rem;
+  border-radius: 0;
+  padding: 0.95rem 1.2rem;
   background-color: var(--washi);
-  background-image: var(--paper-grain-fine);
-  background-size: 140px 140px;
-  background-blend-mode: soft-light;
+  background-image: var(--paper-grain-coarse), var(--paper-grain-fine);
+  background-size: 200px 160px, 100px 90px;
+  background-position: -25px 10px, 40px -15px;
+  background-blend-mode: soft-light, overlay;
   color: var(--cta-fg);
-  box-shadow: var(--scrap-shadow-soft);
+  box-shadow: none;
   transform: rotate(-0.6deg);
   animation: pop-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   font-family: var(--font-cta);
   font-weight: 600;
-  filter: none;
+  -webkit-mask-image: var(--mask-torn-cta);
+  mask-image: var(--mask-torn-cta);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  filter: var(--scrap-lift-soft);
 }
 
 /* Name lobby — floats on coral field, closest to mock 4 */

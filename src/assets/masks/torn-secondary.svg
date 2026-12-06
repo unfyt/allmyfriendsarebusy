@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" preserveAspectRatio="none">
+  <defs>
+    <filter id="tear" x="-8%" y="-14%" width="116%" height="128%">
+      <feTurbulence type="turbulence" baseFrequency="0.042 0.08" numOctaves="3" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="6.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path fill="#fff" filter="url(#tear)" d="
+    M12,28 L26,10 L54,22 L82,8 L118,24 L152,7 L188,23 L224,9 L260,25 L296,8 L334,22 L370,10 L400,20 L410,36
+    L402,58 L412,80 L403,100 L390,110 L350,102 L310,114 L268,101 L226,115 L184,100 L142,114 L98,101 L56,112 L22,102 L8,90
+    L14,68 L5,48 L13,32 Z"/>
+</svg>
