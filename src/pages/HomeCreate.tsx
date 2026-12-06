@@ -130,7 +130,12 @@ export function HomeCreate() {
   return (
     <div className="hero">
       <div>
-        <h1 className="brand">allmyfriendsarebusy</h1>
+        <h1 className="brand">
+          allmyfriendsarebusy
+          <span className="brand__heart" aria-hidden="true">
+            ♥
+          </span>
+        </h1>
       </div>
 
       <form className="stack sheet join-sheet" onSubmit={onJoin}>
