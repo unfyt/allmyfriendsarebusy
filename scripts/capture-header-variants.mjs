@@ -7,6 +7,7 @@ const BASE = 'http://127.0.0.1:5173/allmyfriendsarebusy'
 const VARIANTS = [
   { id: 'a', file: 'variant-a-tape-scrap-mobile.png' },
   { id: 'b', file: 'variant-b-chalk-underline-mobile.png' },
+  { id: 'b2', file: 'variant-b2-chalk-ink-mobile.png' },
   { id: 'c', file: 'variant-c-torn-label-mobile.png' },
 ]
 

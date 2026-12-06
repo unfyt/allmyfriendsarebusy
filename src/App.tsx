@@ -18,11 +18,11 @@ function HeaderVariantBootstrap() {
     const fromSession =
       typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('amfab.headerVariant') : null
     const v =
-      fromUrl === 'a' || fromUrl === 'b' || fromUrl === 'c'
+      fromUrl === 'a' || fromUrl === 'b' || fromUrl === 'b2' || fromUrl === 'c'
         ? fromUrl
-        : fromSession === 'a' || fromSession === 'b' || fromSession === 'c'
+        : fromSession === 'a' || fromSession === 'b' || fromSession === 'b2' || fromSession === 'c'
           ? fromSession
-          : 'a'
+          : 'b2'
     document.documentElement.setAttribute('data-header-variant', v)
   }, [params])
   return null

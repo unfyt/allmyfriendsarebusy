@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-export type HeaderVariant = 'a' | 'b' | 'c'
+export type HeaderVariant = 'a' | 'b' | 'b2' | 'c'
 
 const VARIANTS: { id: HeaderVariant; label: string; title: string }[] = [
   { id: 'a', label: 'A', title: 'Tape scrap' },
   { id: 'b', label: 'B', title: 'Chalk underline' },
+  { id: 'b2', label: 'B2', title: 'Chalk + ink' },
   { id: 'c', label: 'C', title: 'Torn label' },
 ]
 
@@ -13,7 +14,7 @@ const STORAGE_KEY = 'amfab.headerVariant'
 const ATTR = 'data-header-variant'
 
 function parseVariant(raw: string | null): HeaderVariant | null {
-  if (raw === 'a' || raw === 'b' || raw === 'c') return raw
+  if (raw === 'a' || raw === 'b' || raw === 'b2' || raw === 'c') return raw
   return null
 }
 
@@ -22,7 +23,7 @@ function applyVariant(v: HeaderVariant) {
 }
 
 /**
- * Temporary Ralph picker — query `?header=a|b|c`, sessionStorage, or chips.
+ * Temporary Ralph picker — query `?header=a|b|b2|c`, sessionStorage, or chips.
  * Sets `data-header-variant` on <html> for CSS in header-variants.css.
  */
 export function HeaderVariantSwitcher({ visible = true }: { visible?: boolean }) {
@@ -31,7 +32,7 @@ export function HeaderVariantSwitcher({ visible = true }: { visible?: boolean })
     return (
       parseVariant(params.get('header')) ??
       parseVariant(typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(STORAGE_KEY) : null) ??
-      'a'
+      'b2'
     )
   })
 
