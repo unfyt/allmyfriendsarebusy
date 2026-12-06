@@ -42,9 +42,9 @@
    */
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.82'/%3E%3C/svg%3E");
   --paper-grain-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.78'/%3E%3C/svg%3E");
-  /* Selective scrapbook lift — soft single drop-shadow (clip-path-safe via filter) */
-  --scrap-lift: drop-shadow(3px 5px 7px color-mix(in srgb, var(--ink) 32%, transparent));
-  --scrap-lift-soft: drop-shadow(2px 4px 6px color-mix(in srgb, var(--ink) 22%, transparent));
+  /* Selective scrapbook lift — mostly downward so overflow-x doesn't eat it */
+  --scrap-lift: drop-shadow(1px 5px 8px color-mix(in srgb, var(--ink) 36%, transparent));
+  --scrap-lift-soft: drop-shadow(0 4px 7px color-mix(in srgb, var(--ink) 26%, transparent));
   color: var(--ink);
   background: var(--paper);
   font-family: var(--font-hand);
@@ -62,6 +62,10 @@ body,
 #root {
   min-height: 100%;
   margin: 0;
+}
+
+html {
+  overflow-x: hidden;
 }
 
 body {
@@ -96,7 +100,8 @@ textarea {
   /* Looser mock-4 spacing; name chip still top-right. */
   padding: 1.35rem 1.15rem 3.5rem;
   position: relative;
-  overflow-x: clip;
+  /* Keep shadows visible; html overflow-x catches thin-screen bleed */
+  overflow-x: visible;
 }
 
 /* Corner washi tape (mock 4) */
@@ -267,17 +272,18 @@ textarea {
   position: relative;
   background-color: var(--scrap);
   background-image:
-    var(--paper-grain),
     var(--paper-grain-fine),
+    var(--paper-grain),
     repeating-linear-gradient(
       92deg,
       transparent,
       transparent 3px,
-      color-mix(in srgb, var(--ink) 4%, transparent) 3px,
-      color-mix(in srgb, var(--ink) 4%, transparent) 4px
+      color-mix(in srgb, var(--ink) 3%, transparent) 3px,
+      color-mix(in srgb, var(--ink) 3%, transparent) 4px
     );
-  background-size: 160px 160px, 100px 100px, auto;
-  background-blend-mode: multiply, soft-light, multiply;
+  background-size: 110px 110px, 170px 170px, auto;
+  /* soft-light keeps cream paper; multiply was turning scraps concrete-grey */
+  background-blend-mode: soft-light, overlay, normal;
   padding: 0.55rem 0.85rem 0.5rem 0.75rem;
   box-shadow: none;
   /* drop-shadow follows deckle alpha; box-shadow would be clipped */
@@ -684,7 +690,7 @@ textarea {
   background-color: var(--washi);
   background-image: var(--paper-grain), var(--paper-grain-fine);
   background-size: 160px 160px, 90px 90px;
-  background-blend-mode: multiply, soft-light;
+  background-blend-mode: soft-light, overlay;
   color: var(--cta-fg);
   font-family: var(--font-cta);
   font-weight: 600;
@@ -874,16 +880,16 @@ textarea {
   border: none;
   background-color: color-mix(in srgb, var(--scrap) 90%, #fff);
   background-image:
-    var(--paper-grain),
     var(--paper-grain-fine),
+    var(--paper-grain),
     repeating-linear-gradient(
       0deg,
       transparent,
       transparent 2px,
-      color-mix(in srgb, var(--ink) 3.5%, transparent) 3px
+      color-mix(in srgb, var(--ink) 2.8%, transparent) 3px
     );
-  background-size: 180px 180px, 110px 110px, auto;
-  background-blend-mode: multiply, soft-light, multiply;
+  background-size: 120px 120px, 190px 190px, auto;
+  background-blend-mode: soft-light, overlay, normal;
   border-radius: 1px;
   /* Generous inline padding: controls + CTA deckle must clear the paper edge. */
   --sheet-tilt: -0.35deg;
