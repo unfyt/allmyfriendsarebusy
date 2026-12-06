@@ -20,7 +20,7 @@ function GridVariantBootstrap() {
       ? fromUrl
       : fromSession === 'a' || fromSession === 'b' || fromSession === 'c'
         ? fromSession
-        : 'a'
+        : 'c'
     document.documentElement.setAttribute('data-grid-variant', v)
   }, [params])
   return null

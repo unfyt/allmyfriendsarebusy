@@ -6,7 +6,7 @@ export type GridVariant = 'a' | 'b' | 'c'
 const VARIANTS: { id: GridVariant; label: string; title: string }[] = [
   { id: 'a', label: 'A', title: 'Chalk-tape cells' },
   { id: 'b', label: 'B', title: 'Torn paper tiles' },
-  { id: 'c', label: 'C', title: 'Soft scrapbook wash' },
+  { id: 'c', label: 'C', title: 'Wash + marker rings' },
 ]
 
 const STORAGE_KEY = 'amfab.gridVariant'
@@ -31,7 +31,7 @@ export function GridVariantSwitcher({ visible = true }: { visible?: boolean }) {
     return (
       parseVariant(params.get('grid')) ??
       parseVariant(typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(STORAGE_KEY) : null) ??
-      'a'
+      'c'
     )
   })
 

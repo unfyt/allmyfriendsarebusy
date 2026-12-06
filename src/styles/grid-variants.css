@@ -425,8 +425,11 @@ html[data-grid-variant='b'] .date-pills .chip {
 }
 
 /* =========================================================
- * C — Soft scrapbook wash
- * Graph-paper frame + watercolor free washes, almost no hard borders.
+ * C / C2 — Soft scrapbook wash + red marker rings on paint
+ * Frame: graph paper + deckle (unchanged).
+ * Paint (.free): messy hand-drawn marker ring around the date (Days)
+ *   or a soft oval ring in Hours slots — not a solid wash fill.
+ * Heatmap (.heat-*): keep wash / color-intensity (no rings).
  * ========================================================= */
 html[data-grid-variant='c'] .grid-wrap {
   position: relative;
@@ -539,21 +542,118 @@ html[data-grid-variant='c'] .day-chip:not(.pad)::after {
   opacity: 0.55;
 }
 
-html[data-grid-variant='c'] .cell.free,
+/* —— Paint selection: messy red marker (not a busy wash fill) —— */
 html[data-grid-variant='c'] .day-chip.free {
-  background: radial-gradient(
-    ellipse 78% 72% at 48% 52%,
-    color-mix(in srgb, var(--washi) 72%, var(--mark)),
-    color-mix(in srgb, var(--mark) 55%, transparent) 68%,
-    transparent 78%
-  );
-  color: var(--cta-fg);
+  background: transparent;
+  color: var(--ink-soft);
   box-shadow: none;
 }
 
-html[data-grid-variant='c'] .cell.free::after,
+html[data-grid-variant='c'] .day-chip.free .dow {
+  color: var(--ink-soft);
+  opacity: 0.75;
+}
+
+html[data-grid-variant='c'] .day-chip.free .dom {
+  color: var(--ink);
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* Double imperfect stroke = felt-tip circle around the date */
+html[data-grid-variant='c'] .day-chip.free .dom::before,
+html[data-grid-variant='c'] .day-chip.free .dom::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--washi) 92%, #b83222);
+  background: transparent;
+  mix-blend-mode: multiply;
+}
+
+html[data-grid-variant='c'] .day-chip.free .dom::before {
+  inset: -0.3em -0.48em -0.24em -0.4em;
+  border-width: 2.6px 2px 3px 2.3px;
+  border-radius: 42% 58% 47% 56% / 56% 38% 62% 44%;
+  transform: rotate(-14deg);
+  opacity: 0.95;
+}
+
+html[data-grid-variant='c'] .day-chip.free .dom::after {
+  inset: -0.16em -0.55em -0.36em -0.26em;
+  border-width: 1.3px 2.7px 1.7px 2.1px;
+  border-radius: 58% 40% 54% 46% / 38% 60% 40% 58%;
+  transform: rotate(9deg);
+  opacity: 0.58;
+}
+
+html[data-grid-variant='c'] .day-chip:nth-child(3n).free .dom::before {
+  transform: rotate(11deg);
+  border-width: 2.2px 3px 2.8px 1.8px;
+}
+html[data-grid-variant='c'] .day-chip:nth-child(4n).free .dom::before {
+  transform: rotate(-6deg) scale(1.04, 0.96);
+}
+html[data-grid-variant='c'] .day-chip:nth-child(5n).free .dom::after {
+  transform: rotate(-11deg);
+  opacity: 0.7;
+}
+
 html[data-grid-variant='c'] .day-chip.free::after {
   display: none;
+}
+
+/*
+ * Hours paint: same marker energy as a soft imperfect oval in the slot
+ * (wide cells can take a ring; not a date circle). Readable without fill.
+ */
+html[data-grid-variant='c'] .cell.free {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
+html[data-grid-variant='c'] .cell.free::before,
+html[data-grid-variant='c'] .cell.free::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--washi) 90%, #b83222);
+  background: transparent;
+  mix-blend-mode: multiply;
+  display: block;
+  opacity: 1;
+  border-radius: 40% 60% 45% 55% / 55% 40% 60% 45%;
+}
+
+html[data-grid-variant='c'] .cell.free::before {
+  inset: 16% 14%;
+  border-width: 2.4px 1.8px 2.8px 2.1px;
+  transform: rotate(-5deg);
+  opacity: 0.9;
+  z-index: 1;
+}
+
+html[data-grid-variant='c'] .cell.free::after {
+  inset: 20% 18% 14% 12%;
+  border-width: 1.2px 2.4px 1.6px 2px;
+  border-radius: 55% 42% 58% 40% / 42% 55% 40% 58%;
+  transform: rotate(8deg);
+  opacity: 0.5;
+  z-index: 1;
+}
+
+html[data-grid-variant='c'] .cell:nth-child(3n).free::before {
+  transform: rotate(7deg);
+}
+html[data-grid-variant='c'] .cell:nth-child(4n).free::after {
+  transform: rotate(-10deg);
 }
 
 html[data-grid-variant='c'] .cell.heat-1,
