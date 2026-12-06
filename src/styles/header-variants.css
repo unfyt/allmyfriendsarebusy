@@ -1,0 +1,167 @@
+/*
+ * Production hang header — Ralph lock B2 (chalk + ink)
+ * Brand chip + name chip → quiet Saved·tz meta → Fraunces H1
+ * with coral chalk slash + ink star. No tape/torn title scrap.
+ */
+
+.header-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-bottom: 0.35rem;
+}
+
+.header-bar__nav {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.header-bar__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.35rem;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-hand);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--ink-soft) 78%, transparent);
+  opacity: 0.92;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.header-bar__meta .status-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.2rem;
+  flex-shrink: 0;
+}
+
+.header-bar__meta-sep {
+  opacity: 0.55;
+}
+
+.hang-title {
+  display: block;
+  position: relative;
+  max-width: 14ch;
+  margin: 0.2rem 0 0;
+  padding: 0.15rem 0.15rem 0.95rem 0;
+  background: none;
+  box-shadow: none;
+  border: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-style: italic;
+  font-size: clamp(2.15rem, 9vw, 2.85rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-shadow: 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
+  transform: rotate(-1.6deg);
+  animation: drift-in 650ms ease-out both;
+}
+
+.hang-title__text {
+  display: inline;
+  background-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 42%,
+    color-mix(in srgb, var(--washi) 16%, transparent) 42%,
+    color-mix(in srgb, var(--washi) 16%, transparent) 78%,
+    transparent 78%
+  );
+  background-size: 100% 0.55em;
+  background-position: 0 72%;
+  background-repeat: no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Ink star tick — unique header mark, not brand washi */
+.hang-title::before {
+  content: '★';
+  position: absolute;
+  top: -0.35rem;
+  right: -0.05rem;
+  font-family: var(--font-display);
+  font-style: normal;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--washi);
+  opacity: 0.92;
+  transform: rotate(18deg) scale(1.05);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+  animation: pop-in 480ms 220ms ease-out both;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Thick coral chalk slash under the title */
+.hang-title::after {
+  content: '';
+  position: absolute;
+  left: -0.15rem;
+  bottom: 0.12rem;
+  width: min(108%, 17rem);
+  height: 7px;
+  background:
+    linear-gradient(
+      92deg,
+      color-mix(in srgb, var(--washi) 55%, var(--ink)) 0%,
+      var(--washi) 38%,
+      color-mix(in srgb, var(--ink) 72%, var(--washi)) 72%,
+      color-mix(in srgb, var(--ink) 55%, transparent) 100%
+    );
+  border-radius: 3px;
+  opacity: 0.9;
+  transform: rotate(-2.4deg) skewX(-4deg);
+  clip-path: polygon(
+    0 42%,
+    4% 12%,
+    11% 55%,
+    19% 8%,
+    28% 60%,
+    37% 15%,
+    46% 52%,
+    55% 10%,
+    64% 58%,
+    73% 18%,
+    82% 48%,
+    91% 14%,
+    100% 40%,
+    100% 92%,
+    90% 78%,
+    80% 98%,
+    68% 75%,
+    55% 95%,
+    42% 72%,
+    30% 96%,
+    18% 74%,
+    8% 90%,
+    0 80%
+  );
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--ink) 12%, transparent),
+    2px 3px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  animation: underline-draw 760ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (max-width: 480px) {
+  .hang-title {
+    transform: rotate(-1.1deg);
+    max-width: 12ch;
+  }
+
+  .hang-title::before {
+    right: 0.1rem;
+    top: -0.2rem;
+  }
+}
