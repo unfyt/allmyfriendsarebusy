@@ -1,5 +1,5 @@
 import { formatDayParts, weekdayIndexMondayFirst } from '../domain/slots'
-import { freeCounts, whoIsFree } from '../domain/bestWindows'
+import { freeCounts, respondentsWithFreePaint, whoIsFree } from '../domain/bestWindows'
 import type { EventConfig, Respondent } from '../domain/types'
 
 interface DayHeatmapGridProps {
@@ -27,8 +27,9 @@ export function DayHeatmapGrid({
   selectedSlot,
   onSelectSlot,
 }: DayHeatmapGridProps) {
-  const counts = freeCounts(event, respondents)
-  const total = respondents.length
+  const active = respondentsWithFreePaint(event, respondents)
+  const counts = freeCounts(event, active)
+  const total = active.length
   const pad = event.dates[0] ? weekdayIndexMondayFirst(event.dates[0]) : 0
 
   return (
@@ -46,7 +47,7 @@ export function DayHeatmapGrid({
           {event.dates.map((date, dayIndex) => {
             const count = counts[dayIndex] ?? 0
             const selected = selectedSlot === dayIndex
-            const { free, busy } = whoIsFree(event, respondents, dayIndex)
+            const { free, busy } = whoIsFree(event, active, dayIndex)
             const { dow, dom } = formatDayParts(date)
             const heat = heatClass(count, total)
             return (
