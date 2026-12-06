@@ -57,7 +57,7 @@
   --scrap-shadow: 0 5px 12px color-mix(in srgb, var(--ink) 26%, transparent);
   --scrap-shadow-soft: 0 4px 10px color-mix(in srgb, var(--ink) 18%, transparent);
   color: var(--ink);
-  /* Flat fallback only — textured field lives on html so safe-area / overscroll stay grained. */
+  /* Canvas fallback — body owns the textured field + Safari chrome sample color. */
   background-color: var(--paper);
   font-family: var(--font-hand);
   font-synthesis: none;
@@ -73,26 +73,27 @@ html,
 body,
 #root {
   margin: 0;
-  min-height: 100%;
-  min-height: 100dvh;
-}
-
-/* Older iOS Safari without dvh — fill the visual viewport including safe areas. */
-@supports not (min-height: 100dvh) {
-  html,
-  body,
-  #root {
-    min-height: -webkit-fill-available;
-  }
 }
 
 html {
-  overflow-x: hidden;
   /*
-   * Raw paper field on html (not body) so viewport-fit=cover safe-area bands,
-   * notch/home-indicator gutters, and rubber-band overscroll stay textured —
-   * not flat --paper fills.
-   * scroll (not fixed) avoids hard blend-mode banding on mobile screenshots.
+   * Large viewport (lvh) so the canvas reaches behind Safari chrome.
+   * Opaque paper color is what WebKit samples for overscroll + Liquid Glass
+   * gutters when no edge-fixed strip is present.
+   */
+  background-color: var(--paper);
+  min-height: 100%;
+  min-height: 100lvh;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+body {
+  /*
+   * Safari 26+ Liquid Glass / overscroll samples body background-color (html
+   * alone is ignored). Keep body opaque paper — never transparent.
+   * Textured grain lives here so the document paints one continuous field;
+   * scroll (not fixed) avoids full-viewport fixed layers that collapse bleed.
    */
   background-color: var(--paper);
   background-image:
@@ -136,11 +137,62 @@ html {
     overlay,
     soft-light,
     normal;
+  min-height: 100%;
+  min-height: 100lvh;
+  overscroll-behavior-y: none;
 }
 
-body,
 #root {
   background: transparent;
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+/* Older iOS Safari without lvh/dvh — fill the visual viewport including safe areas. */
+@supports not (min-height: 100lvh) {
+  html,
+  body {
+    min-height: -webkit-fill-available;
+  }
+}
+
+@supports not (min-height: 100dvh) {
+  #root {
+    min-height: -webkit-fill-available;
+  }
+}
+
+/*
+ * Thin edge-fixed paper strips: (1) mask scrolled content ghosting under the
+ * translucent status bar / home-indicator, (2) give WebKit a solid color at the
+ * obscured inset so Liquid Glass chrome matches the page instead of a dead band.
+ * Height collapses to 0 when env(safe-area-inset-*) is 0 (desktop).
+ */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 10000;
+}
+
+body::before {
+  top: 0;
+  height: constant(safe-area-inset-top);
+  height: env(safe-area-inset-top, 0px);
+  /* Opaque only — blend modes let scrolled content ghost through the strip. */
+  background-color: var(--paper-top);
+  background-image: linear-gradient(180deg, var(--paper-top) 0%, var(--paper) 100%);
+}
+
+body::after {
+  bottom: 0;
+  height: constant(safe-area-inset-bottom);
+  height: env(safe-area-inset-bottom, 0px);
+  background-color: var(--paper-deep);
+  background-image: linear-gradient(0deg, var(--paper-deep) 0%, var(--paper) 100%);
 }
 
 /* Wrapper so drop-shadow follows masked rip (mask on child, filter on parent) */
@@ -179,17 +231,18 @@ textarea {
   margin: 0 auto;
   min-height: 100dvh;
   /*
-   * Content clears notch / home indicator; paper grain stays on html behind
-   * env(safe-area-inset-*) so those bands are not flat fills.
-   * Extra bottom pad for CTA drop-shadows + home-indicator inset.
+   * Content clears notch / home indicator. Body paper + edge masks paint the
+   * env(safe-area-inset-*) bands; this padding keeps interactive scrap clear.
+   * Extra bottom pad for CTA drop-shadows, home-indicator, and Safari's
+   * floating toolbar sitting over the layout viewport.
    * constant() for pre-env() iOS; env() overrides when supported.
    */
   padding-top: calc(1.35rem + constant(safe-area-inset-top));
   padding-top: calc(1.35rem + env(safe-area-inset-top, 0px));
   padding-right: calc(1.25rem + constant(safe-area-inset-right));
   padding-right: calc(1.25rem + env(safe-area-inset-right, 0px));
-  padding-bottom: calc(4rem + constant(safe-area-inset-bottom));
-  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(5.5rem + constant(safe-area-inset-bottom));
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   padding-left: calc(1.25rem + constant(safe-area-inset-left));
   padding-left: calc(1.25rem + env(safe-area-inset-left, 0px));
   position: relative;
