@@ -656,6 +656,11 @@ html[data-grid-variant='c'] .cell:nth-child(4n).free::after {
   transform: rotate(-10deg);
 }
 
+/*
+ * Heat intensity: coral chalk ladder (B3) — stay warm; no slate/grey peak.
+ * Steps: blush → stamp → rich coral → deep coral chalk → peak coral-ink chalk.
+ * Darken with warm umber, never --ink/--mark (those muddy to grey).
+ */
 html[data-grid-variant='c'] .cell.heat-1,
 html[data-grid-variant='c'] .day-chip.heat-1 {
   background: radial-gradient(
@@ -663,44 +668,57 @@ html[data-grid-variant='c'] .day-chip.heat-1 {
     color-mix(in srgb, var(--washi) 32%, transparent),
     transparent 72%
   );
+  color: var(--ink);
 }
 html[data-grid-variant='c'] .cell.heat-2,
 html[data-grid-variant='c'] .day-chip.heat-2 {
   background: radial-gradient(
     ellipse 82% 76% at 50% 50%,
-    color-mix(in srgb, var(--washi) 52%, transparent),
+    color-mix(in srgb, var(--washi) 55%, transparent),
     transparent 74%
   );
+  color: var(--ink);
 }
 html[data-grid-variant='c'] .cell.heat-3,
 html[data-grid-variant='c'] .day-chip.heat-3 {
   background: radial-gradient(
     ellipse 84% 78% at 50% 50%,
-    color-mix(in srgb, var(--mark) 58%, var(--washi)),
-    color-mix(in srgb, var(--mark) 20%, transparent) 70%,
+    color-mix(in srgb, var(--washi) 90%, #e06a58),
+    color-mix(in srgb, var(--washi) 38%, transparent) 70%,
     transparent 80%
   );
-  color: var(--heat-fg);
+  color: var(--cta-fg);
 }
 html[data-grid-variant='c'] .cell.heat-4,
 html[data-grid-variant='c'] .day-chip.heat-4 {
   background: radial-gradient(
     ellipse 86% 80% at 50% 50%,
-    color-mix(in srgb, var(--mark) 82%, var(--ink)),
-    color-mix(in srgb, var(--mark) 30%, transparent) 72%,
-    transparent 82%
-  );
-  color: var(--heat-fg);
-}
-html[data-grid-variant='c'] .cell.heat-5,
-html[data-grid-variant='c'] .day-chip.heat-5 {
-  background: radial-gradient(
-    ellipse 88% 82% at 50% 50%,
-    color-mix(in srgb, var(--ink) 90%, #101820),
-    color-mix(in srgb, var(--ink) 40%, transparent) 70%,
+    color-mix(in srgb, var(--washi) 82%, #9a3228),
+    color-mix(in srgb, var(--washi) 44%, transparent) 72%,
     transparent 82%
   );
   color: var(--cta-fg);
+}
+html[data-grid-variant='c'] .cell.heat-5,
+html[data-grid-variant='c'] .day-chip.heat-5 {
+  /* Peak free: saturated coral chalk stamp — chroma first, not grey */
+  background: radial-gradient(
+    ellipse 88% 82% at 50% 50%,
+    #c44736 0%,
+    color-mix(in srgb, var(--washi) 78%, #8f2a20) 48%,
+    color-mix(in srgb, var(--washi) 42%, transparent) 74%,
+    transparent 86%
+  );
+  color: var(--cta-fg);
+}
+
+html[data-grid-variant='c'] .day-chip.heat-3 .dom,
+html[data-grid-variant='c'] .day-chip.heat-3 .dow,
+html[data-grid-variant='c'] .day-chip.heat-4 .dom,
+html[data-grid-variant='c'] .day-chip.heat-4 .dow,
+html[data-grid-variant='c'] .day-chip.heat-5 .dom,
+html[data-grid-variant='c'] .day-chip.heat-5 .dow {
+  color: inherit;
 }
 
 html[data-grid-variant='c'] .cell.heat-1::after,
