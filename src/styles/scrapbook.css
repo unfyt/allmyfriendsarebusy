@@ -1874,3 +1874,71 @@ textarea {
     opacity: 0.88;
   }
 }
+
+/* Lock confirm — lightweight scrapbook sheet over a soft paper scrim */
+.lock-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  backdrop-filter: blur(1.5px);
+  animation: pop-in 220ms ease-out both;
+}
+
+.lock-confirm {
+  width: min(100%, 22rem);
+  max-width: 100%;
+}
+
+.lock-confirm__sheet {
+  --sheet-tilt: -0.5deg;
+  gap: 0.85rem;
+  padding-top: 1.65rem;
+  animation: tape-drop 520ms ease-out backwards;
+}
+
+.lock-confirm__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.55rem, 6vw, 1.95rem);
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lock-confirm__mark {
+  color: var(--washi);
+  font-size: 0.85em;
+  transform: rotate(-7deg);
+}
+
+.lock-confirm__when {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.15rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.lock-confirm__body {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.lock-confirm__actions {
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 480px) {
+  .lock-confirm__sheet {
+    --sheet-tilt: 0deg;
+  }
+}

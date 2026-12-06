@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { store } from '../api/client'
 import { BestTimes } from '../components/BestTimes'
@@ -67,6 +68,8 @@ export function EventPage() {
   const [inviteLink, setInviteLink] = useState('')
   const [inviteSms, setInviteSms] = useState<SmsSendResult | null>(null)
   const [inviteLinkCopied, setInviteLinkCopied] = useState(false)
+  const [lockConfirmOpen, setLockConfirmOpen] = useState(false)
+  const [lockBusy, setLockBusy] = useState(false)
   const saveTimer = useRef<number | null>(null)
   const linkCopiedTimer = useRef<number | null>(null)
   const announceCopiedTimer = useRef<number | null>(null)
@@ -337,21 +340,44 @@ export function EventPage() {
     }, 450)
   }
 
-  async function lockSelected() {
-    if (!snap || selectedSlot == null) return
+  function pendingLockWindow(): { start: number; end: number } | null {
+    if (!snap) return null
+    if (lockWindow) return lockWindow
+    if (selectedSlot == null) return null
     const preferred =
       snap.event.preferredWindowSlots ??
       (isDaysMode(snap.event) ? 1 : Math.round(120 / snap.event.slotMinutes))
     const perDay = slotsPerDay(snap.event)
     const { dayIndex: d } = splitSlotIndex(selectedSlot, perDay)
     const dayEnd = isDaysMode(snap.event) ? totalSlots(snap.event) : (d + 1) * perDay
-    const end = Math.min(selectedSlot + preferred, dayEnd)
+    return { start: selectedSlot, end: Math.min(selectedSlot + preferred, dayEnd) }
+  }
+
+  function openLockConfirm() {
+    if (!pendingLockWindow()) return
+    setError('')
+    setLockConfirmOpen(true)
+  }
+
+  function closeLockConfirm() {
+    if (lockBusy) return
+    setLockConfirmOpen(false)
+  }
+
+  async function lockSelected() {
+    if (!snap || selectedSlot == null) return
+    const pending = pendingLockWindow()
+    if (!pending) return
+    setLockBusy(true)
     try {
       const updated = await store.lockEvent({ eventId, slotIndex: selectedSlot })
       setSnap(updated)
-      setLockWindow({ start: selectedSlot, end })
+      setLockWindow(pending)
+      setLockConfirmOpen(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lock failed')
+    } finally {
+      setLockBusy(false)
     }
   }
 
@@ -366,13 +392,26 @@ export function EventPage() {
 
   async function confirmLock() {
     if (!snap || !lockWindow) return
+    setLockBusy(true)
     try {
       const updated = await store.lockEvent({ eventId, slotIndex: lockWindow.start })
       setSnap(updated)
+      setLockConfirmOpen(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lock failed')
+    } finally {
+      setLockBusy(false)
     }
   }
+
+  useEffect(() => {
+    if (!lockConfirmOpen) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !lockBusy) setLockConfirmOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [lockConfirmOpen, lockBusy])
 
   if (phase === 'loading') {
     return (
@@ -398,6 +437,10 @@ export function EventPage() {
   const locked = event.lockedSlotIndex != null
   const paintedNames = respondentsWithFreePaint(event, respondents).map((r) => r.displayName)
   const pendingNames = pendingInviteeNames(event, respondents, invitees)
+  const pendingLock = pendingLockWindow()
+  const pendingLockLabel = pendingLock
+    ? formatSlotRangeLabel(event, pendingLock.start, pendingLock.end)
+    : ''
 
   return (
     <div className="stack">
@@ -639,10 +682,7 @@ export function EventPage() {
                     type="button"
                     className="btn"
                     disabled={!lockWindow && selectedSlot == null}
-                    onClick={() => {
-                      if (lockWindow) void confirmLock()
-                      else void lockSelected()
-                    }}
+                    onClick={openLockConfirm}
                   >
                     Lock it
                   </button>
@@ -784,6 +824,67 @@ export function EventPage() {
           ) : null}
         </div>
       ) : null}
+
+      {lockConfirmOpen && phase === 'paint' && !locked
+        ? createPortal(
+            <div
+              className="lock-confirm-backdrop"
+              role="presentation"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) closeLockConfirm()
+              }}
+            >
+              <div
+                className="scrap-lift lock-confirm"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="lock-confirm-title"
+                aria-describedby="lock-confirm-body"
+              >
+                <div className="sheet stack lock-confirm__sheet">
+                  <h2 id="lock-confirm-title" className="lock-confirm__title">
+                    Lock this in?
+                    <span className="lock-confirm__mark" aria-hidden="true">
+                      ♥
+                    </span>
+                  </h2>
+                  {pendingLockLabel ? <p className="lock-confirm__when">{pendingLockLabel}</p> : null}
+                  <p id="lock-confirm-body" className="muted lock-confirm__body">
+                    Locking is hard to undo for now — there&apos;s no unlock yet. Friends may get a
+                    locked text, and you can grab a .ics after.
+                  </p>
+                  <div className="row lock-confirm__actions">
+                    <div className="scrap-lift scrap-lift--soft">
+                      <button
+                        type="button"
+                        className="btn secondary"
+                        disabled={lockBusy}
+                        onClick={closeLockConfirm}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    <div className="scrap-lift">
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={lockBusy}
+                        autoFocus
+                        onClick={() => {
+                          if (lockWindow) void confirmLock()
+                          else void lockSelected()
+                        }}
+                      >
+                        {lockBusy ? 'Locking…' : 'Yes, lock it'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }
