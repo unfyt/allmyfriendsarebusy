@@ -119,6 +119,77 @@ textarea {
   font: inherit;
 }
 
+.name-chip--room {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  max-width: 12rem;
+}
+
+.name-chip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name-chip__hint {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  opacity: 0.85;
+}
+
+.name-chip--confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+  max-width: 13.5rem;
+  padding: 0.5rem 0.6rem 0.55rem;
+  cursor: default;
+  white-space: normal;
+  text-overflow: unset;
+  overflow: visible;
+}
+
+.name-chip__confirm-copy {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.25;
+  transform: rotate(-0.4deg);
+}
+
+.name-chip__confirm-actions {
+  display: flex;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.name-chip__ghost,
+.name-chip__go {
+  appearance: none;
+  border-radius: 2px;
+  font-family: var(--font-hand);
+  font-size: 0.82rem;
+  padding: 0.2rem 0.45rem;
+  cursor: pointer;
+}
+
+.name-chip__ghost {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.name-chip__go {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--washi) 18%, var(--chip));
+  color: var(--ink);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+
 .brand {
   font-family: var(--font-display);
   font-weight: 700;
