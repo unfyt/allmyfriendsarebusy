@@ -2,11 +2,13 @@ import { hashPassphrase, makeEventId, makeShortCode, normalizeDisplayName, norma
 import { normalizePhoneE164 } from '../domain/phone'
 import { emptyBitset, bitsToBase64url, totalSlots } from '../domain/slots'
 import type {
+  ClaimInviteInput,
   CreateEventInput,
   CreateInviteInput,
   CreateInviteResult,
   EventConfig,
   EventSnapshot,
+  InviteeSummary,
   InviteResolve,
   LockEventInput,
   Respondent,
@@ -73,12 +75,25 @@ function normalizeEvent(event: EventConfig, db: Db): EventConfig {
   }
 }
 
+function inviteesForEvent(db: Db, eventId: string): InviteeSummary[] {
+  return Object.values(db.invites ?? {})
+    .filter((invite) => invite.eventId === eventId)
+    .map((invite) => ({
+      displayName: invite.displayName,
+      status: invite.status === 'claimed' ? 'claimed' : 'created',
+    }))
+}
+
 function snapshot(db: Db, eventId: string): EventSnapshot | null {
   const event = db.events[eventId]
   if (!event) return null
   const normalized = normalizeEvent(event, db)
   save(db)
-  return { event: normalized, respondents: db.respondents[eventId] ?? [] }
+  return {
+    event: normalized,
+    respondents: db.respondents[eventId] ?? [],
+    invitees: inviteesForEvent(db, eventId),
+  }
 }
 
 function sameName(a: string, b: string): boolean {
@@ -229,6 +244,39 @@ export class MockEventStore implements EventStore {
     if (!invite) return null
     const snap = snapshot(db, invite.eventId)
     if (!snap) return null
+    return {
+      token: invite.token,
+      displayName: invite.displayName,
+      status: invite.status,
+      createdAt: invite.createdAt,
+      event: snap.event,
+    }
+  }
+
+  async claimInvite(input: ClaimInviteInput): Promise<InviteResolve> {
+    const cleaned = input.token.trim()
+    if (!cleaned) throw new Error('Invite not found')
+    const db = load()
+    const invite = db.invites?.[cleaned]
+    if (!invite) throw new Error('Invite not found')
+
+    const displayName = normalizeDisplayName(input.displayName)
+    if (!displayName) throw new Error('Name required')
+
+    if (invite.status === 'claimed') {
+      if (!sameName(invite.displayName, displayName)) {
+        throw new Error('Invite already claimed')
+      }
+    } else {
+      invite.displayName = displayName
+      invite.status = 'claimed'
+      db.invites = db.invites ?? {}
+      db.invites[cleaned] = invite
+      save(db)
+    }
+
+    const snap = snapshot(db, invite.eventId)
+    if (!snap) throw new Error('Event not found')
     return {
       token: invite.token,
       displayName: invite.displayName,

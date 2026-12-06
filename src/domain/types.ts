@@ -47,9 +47,17 @@ export interface Respondent {
   updatedAt: string
 }
 
+/** Invitee on a hang — phone never included. */
+export interface InviteeSummary {
+  displayName: string
+  status: 'created' | 'claimed'
+}
+
 export interface EventSnapshot {
   event: EventConfig
   respondents: Respondent[]
+  /** SMS invitees for this hang (names only). */
+  invitees?: InviteeSummary[]
 }
 
 export interface CreateEventInput {
@@ -96,9 +104,14 @@ export interface CreateInviteResult {
 export interface InviteResolve {
   token: string
   displayName: string
-  status: string
+  status: 'created' | 'claimed' | string
   createdAt: string
   event: EventConfig
+}
+
+export interface ClaimInviteInput {
+  token: string
+  displayName: string
 }
 
 export interface BestWindow {

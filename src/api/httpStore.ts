@@ -1,4 +1,5 @@
 import type {
+  ClaimInviteInput,
   CreateEventInput,
   CreateInviteInput,
   CreateInviteResult,
@@ -89,5 +90,12 @@ export class HttpEventStore implements EventStore {
       if (err instanceof Error && /404|Not found/i.test(err.message)) return null
       throw err
     }
+  }
+
+  claimInvite(input: ClaimInviteInput): Promise<InviteResolve> {
+    return this.req(`/api/invites/${encodeURIComponent(input.token)}/claim`, {
+      method: 'POST',
+      body: JSON.stringify({ displayName: input.displayName }),
+    })
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  ClaimInviteInput,
   CreateEventInput,
   CreateInviteInput,
   CreateInviteResult,
@@ -16,4 +17,5 @@ export interface EventStore {
   lockEvent(input: LockEventInput): Promise<EventSnapshot>
   createInvite(input: CreateInviteInput): Promise<CreateInviteResult>
   resolveInvite(token: string): Promise<InviteResolve | null>
+  claimInvite(input: ClaimInviteInput): Promise<InviteResolve>
 }
