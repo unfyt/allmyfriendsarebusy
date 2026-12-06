@@ -90,18 +90,6 @@ body {
     var(--paper-grain-coarse),
     var(--paper-grain),
     var(--paper-grain-fine),
-    repeating-linear-gradient(
-      103deg,
-      transparent 0 11px,
-      color-mix(in srgb, var(--ink) 3.5%, transparent) 11px 12px,
-      transparent 12px 27px
-    ),
-    repeating-linear-gradient(
-      -17deg,
-      transparent 0 19px,
-      color-mix(in srgb, var(--ink) 2.5%, transparent) 19px 20px,
-      transparent 20px 41px
-    ),
     linear-gradient(168deg, var(--paper-top) 0%, var(--paper) 42%, var(--paper-deep) 100%);
   background-size:
     auto,
@@ -113,8 +101,6 @@ body {
     240px 320px,
     170px 190px,
     95px 110px,
-    auto,
-    auto,
     auto;
   background-position:
     0 0,
@@ -126,8 +112,6 @@ body {
     90px 48px,
     24px 70px,
     -30px 40px,
-    0 0,
-    0 0,
     0 0;
   background-attachment: fixed;
   background-blend-mode:
@@ -140,9 +124,26 @@ body {
     overlay,
     soft-light,
     overlay,
-    multiply,
-    multiply,
     normal;
+}
+
+/* Wrapper so drop-shadow follows masked rip (mask on child, filter on parent) */
+.scrap-lift {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  filter: var(--scrap-lift);
+}
+
+.scrap-lift--inline {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+.scrap-lift > .btn {
+  width: 100%;
 }
 
 a {
@@ -358,7 +359,13 @@ textarea {
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  filter: var(--scrap-lift);
+  /* Lift lives on .scrap-lift parent so the shadow follows the masked rip */
+  filter: none;
+}
+
+.scrap-lift--inline > .brand,
+.scrap-lift--inline > .brand:not(.brand--plain) {
+  filter: none;
 }
 
 .brand__heart {
@@ -691,7 +698,8 @@ textarea {
   overflow-x: clip;
 }
 
-.row > .btn {
+.row > .btn,
+.row > .scrap-lift {
   flex: 1 1 8rem;
   min-width: min(100%, 8rem);
   max-width: 100%;
@@ -717,7 +725,8 @@ textarea {
   }
 
   .row > *,
-  .row > .btn {
+  .row > .btn,
+  .row > .scrap-lift {
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
@@ -753,17 +762,18 @@ textarea {
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   transition: transform 180ms ease, filter 180ms ease;
-  filter: var(--scrap-lift) saturate(1.02);
+  /* Shadow on .scrap-lift parent; keep light saturate here */
+  filter: saturate(1.02);
 }
 
 .btn:hover {
   transform: translateY(-2px) rotate(-0.4deg);
-  filter: var(--scrap-lift) saturate(1.08) brightness(1.03);
+  filter: saturate(1.08) brightness(1.03);
 }
 
 .btn:active {
   transform: translateY(1px) rotate(0.2deg);
-  filter: var(--scrap-lift-soft) saturate(0.98);
+  filter: saturate(0.98);
 }
 
 .btn.secondary {
@@ -779,12 +789,15 @@ textarea {
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  /* Softer lift — primaries stay the focus */
-  filter: var(--scrap-lift-soft);
+  filter: none;
 }
 
 .btn.secondary:hover {
-  filter: var(--scrap-lift-soft) brightness(1.02);
+  filter: brightness(1.02);
+}
+
+.scrap-lift--soft {
+  filter: var(--scrap-lift-soft);
 }
 
 .btn.ghost {
@@ -989,14 +1002,16 @@ textarea {
   border-bottom-color: var(--washi);
 }
 
-.sheet .btn:not(.ghost) {
+.sheet .btn:not(.ghost),
+.sheet .scrap-lift {
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
 
 /* Full-width CTAs that are direct sheet children — not paired .row buttons. */
-.sheet > .btn:not(.ghost) {
+.sheet > .btn:not(.ghost),
+.sheet > .scrap-lift {
   width: 100%;
 }
 
@@ -1275,6 +1290,11 @@ textarea {
   min-width: 0;
 }
 
+.room-invite__copy-wrap {
+  flex: 0 0 auto;
+  width: auto;
+}
+
 .room-invite__copy {
   flex: 0 0 auto;
   padding: 0.55rem 0.85rem;
@@ -1287,6 +1307,7 @@ textarea {
     flex-wrap: wrap;
   }
 
+  .room-invite__copy-wrap,
   .room-invite__copy {
     width: 100%;
   }

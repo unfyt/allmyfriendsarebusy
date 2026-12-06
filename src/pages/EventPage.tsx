@@ -319,12 +319,14 @@ export function EventPage() {
     <div className="stack">
       <div className="header-bar">
         <div className="header-bar__main">
-          <Link to="/" className="brand">
-            allmyfriendsarebusy
-            <span className="brand__heart" aria-hidden="true">
-              ♥
-            </span>
-          </Link>
+          <div className="scrap-lift scrap-lift--inline">
+            <Link to="/" className="brand">
+              allmyfriendsarebusy
+              <span className="brand__heart" aria-hidden="true">
+                ♥
+              </span>
+            </Link>
+          </div>
           <div className="muted">{event.title}</div>
           <div className="tz-pill" title="Event timezone">
             {phase === 'paint' ? (
@@ -371,12 +373,16 @@ export function EventPage() {
             </div>
           ) : null}
           <div className="row">
-            <button type="button" className="btn" onClick={() => void copyLink()}>
-              {linkCopied ? 'Copied' : 'Copy link'}
-            </button>
-            <button type="button" className="btn secondary" onClick={() => void nativeShare()}>
-              Share…
-            </button>
+            <div className="scrap-lift">
+              <button type="button" className="btn" onClick={() => void copyLink()}>
+                {linkCopied ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+            <div className="scrap-lift scrap-lift--soft">
+              <button type="button" className="btn secondary" onClick={() => void nativeShare()}>
+                Share…
+              </button>
+            </div>
           </div>
           <button
             type="button"
@@ -425,9 +431,11 @@ export function EventPage() {
             />
           </div>
           {error ? <p className="error">{error}</p> : null}
-          <button className="btn" type="submit">
-            Continue
-          </button>
+          <div className="scrap-lift">
+            <button className="btn" type="submit">
+              Continue
+            </button>
+          </div>
           <Link className="btn ghost lobby__back" to="/">
             ← Back
           </Link>
@@ -545,55 +553,63 @@ export function EventPage() {
                     : 'Pick a best-time chip or a heatmap cell.'}
               </p>
               <div className="row">
+                <div className="scrap-lift">
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={!lockWindow && selectedSlot == null}
+                    onClick={() => {
+                      if (lockWindow) void confirmLock()
+                      else void lockSelected()
+                    }}
+                  >
+                    Lock it
+                  </button>
+                </div>
+                <div className="scrap-lift scrap-lift--soft">
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    disabled={!lockWindow}
+                    onClick={() => {
+                      if (!lockWindow) return
+                      const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
+                      void navigator.clipboard.writeText(text)
+                      flashAnnounceCopied()
+                    }}
+                  >
+                    {announceCopied ? 'Copied text' : 'Copy announcement'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : lockWindow ? (
+            <div className="sheet stack">
+              <div className="scrap-lift">
                 <button
                   type="button"
                   className="btn"
-                  disabled={!lockWindow && selectedSlot == null}
                   onClick={() => {
-                    if (lockWindow) void confirmLock()
-                    else void lockSelected()
+                    const ics = buildIcs(event, lockWindow.start, lockWindow.end)
+                    downloadIcs(`${event.title.replace(/\s+/g, '-').toLowerCase()}.ics`, ics)
                   }}
                 >
-                  Lock it
+                  Download .ics
                 </button>
+              </div>
+              <div className="scrap-lift scrap-lift--soft">
                 <button
                   type="button"
                   className="btn secondary"
-                  disabled={!lockWindow}
                   onClick={() => {
-                    if (!lockWindow) return
                     const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
                     void navigator.clipboard.writeText(text)
                     flashAnnounceCopied()
                   }}
                 >
-                  {announceCopied ? 'Copied text' : 'Copy announcement'}
+                  {announceCopied ? 'Copied' : 'Copy announcement'}
                 </button>
               </div>
-            </div>
-          ) : lockWindow ? (
-            <div className="sheet stack">
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  const ics = buildIcs(event, lockWindow.start, lockWindow.end)
-                  downloadIcs(`${event.title.replace(/\s+/g, '-').toLowerCase()}.ics`, ics)
-                }}
-              >
-                Download .ics
-              </button>
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={() => {
-                  const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
-                  void navigator.clipboard.writeText(text)
-                  flashAnnounceCopied()
-                }}
-              >
-                {announceCopied ? 'Copied' : 'Copy announcement'}
-              </button>
             </div>
           ) : null}
         </>
@@ -624,9 +640,11 @@ function RoomInviteBar({
       ) : (
         <p className="room-invite__hint muted">Share the link so friends can paint.</p>
       )}
-      <button type="button" className="btn secondary room-invite__copy" onClick={onCopyLink}>
-        {linkCopied ? 'Copied' : 'Copy link'}
-      </button>
+      <div className="scrap-lift scrap-lift--soft room-invite__copy-wrap">
+        <button type="button" className="btn secondary room-invite__copy" onClick={onCopyLink}>
+          {linkCopied ? 'Copied' : 'Copy link'}
+        </button>
+      </div>
     </div>
   )
 }
