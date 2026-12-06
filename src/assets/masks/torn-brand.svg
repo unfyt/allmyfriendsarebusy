@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 88" preserveAspectRatio="none">
+  <defs>
+    <filter id="tear" x="-8%" y="-18%" width="116%" height="136%">
+      <feTurbulence type="turbulence" baseFrequency="0.038 0.09" numOctaves="4" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="7.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <!-- Uneven base scrap — left/right bites differ on purpose -->
+  <path fill="#fff" filter="url(#tear)" d="
+    M10,26
+    L18,9 L36,20 L52,6 L74,18 L98,4 L124,19 L148,7 L176,21 L204,5 L232,17 L262,6 L290,20 L318,8 L348,19 L376,5 L404,18 L432,7 L458,16 L472,11
+    L476,30 L468,44 L477,58 L469,72
+    L452,78 L424,70 L396,82 L366,71 L336,84 L304,72 L274,83 L242,70 L212,84 L180,71 L148,83 L116,70 L86,82 L56,71 L30,80 L12,74 L5,68
+    L8,50 L2,38 L11,28 Z"/>
+</svg>

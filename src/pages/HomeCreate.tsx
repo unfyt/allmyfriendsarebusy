@@ -130,7 +130,14 @@ export function HomeCreate() {
   return (
     <div className="hero">
       <div>
-        <h1 className="brand">allmyfriendsarebusy</h1>
+        <div className="scrap-lift scrap-lift--inline">
+          <h1 className="brand">
+            allmyfriendsarebusy
+            <span className="brand__heart" aria-hidden="true">
+              ♥
+            </span>
+          </h1>
+        </div>
       </div>
 
       <form className="stack sheet join-sheet" onSubmit={onJoin}>
@@ -148,9 +155,11 @@ export function HomeCreate() {
           />
         </div>
         {joinError ? <p className="error">{joinError}</p> : null}
-        <button className="btn secondary" type="submit" disabled={joinBusy}>
-          {joinBusy ? 'Looking…' : 'Join hang'}
-        </button>
+        <div className="scrap-lift scrap-lift--soft">
+          <button className="btn secondary" type="submit" disabled={joinBusy}>
+            {joinBusy ? 'Looking…' : 'Join hang'}
+          </button>
+        </div>
 
         {recent.length > 0 ? (
           <div className="recent-hangs">
@@ -309,9 +318,11 @@ export function HomeCreate() {
         </div>
 
         {error ? <p className="error">{error}</p> : null}
-        <button className="btn" type="submit" disabled={busy}>
-          {busy ? 'Creating…' : 'Create & share'}
-        </button>
+        <div className="scrap-lift">
+          <button className="btn" type="submit" disabled={busy}>
+            {busy ? 'Creating…' : 'Create & share'}
+          </button>
+        </div>
         {usingMockStore ? (
           <p className="muted">Local mock store — no Cloudflare needed for this demo.</p>
         ) : null}
