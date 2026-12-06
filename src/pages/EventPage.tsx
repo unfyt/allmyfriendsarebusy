@@ -319,8 +319,11 @@ export function EventPage() {
     <div className="stack">
       <div className="header-bar">
         <div className="header-bar__main">
-          <Link to="/" className="brand" style={{ fontSize: '1.35rem' }}>
+          <Link to="/" className="brand">
             allmyfriendsarebusy
+            <span className="brand__heart" aria-hidden="true">
+              ♥
+            </span>
           </Link>
           <div className="muted">{event.title}</div>
           <div className="tz-pill" title="Event timezone">
@@ -389,14 +392,10 @@ export function EventPage() {
       ) : null}
 
       {phase === 'name' ? (
-        <form className="sheet stack" onSubmit={onNameSubmit}>
-          <h2>Name yourself</h2>
-          <p className="muted">
-            No accounts — just a display name for this hang. Same name keeps your painted times;
-            a new name joins as someone else.
-          </p>
+        <form className="sheet stack lobby" onSubmit={onNameSubmit}>
+          <h2 className="lobby__title">Who are you for this hang?</h2>
           <div className="field">
-            <label htmlFor="displayName">Display name</label>
+            <label htmlFor="displayName">Your name for this hang</label>
             <input
               id="displayName"
               value={name}
@@ -406,6 +405,12 @@ export function EventPage() {
               autoFocus
             />
           </div>
+          <p className="lobby__hint">
+            <span className="lobby__star" aria-hidden="true">
+              ★
+            </span>
+            <span>This is how friends will see you on the heatmap.</span>
+          </p>
           <div className="field">
             <label htmlFor="pass">
               Passphrase {event.requiresPassphrase ? '(required)' : '(optional)'}
@@ -421,8 +426,11 @@ export function EventPage() {
           </div>
           {error ? <p className="error">{error}</p> : null}
           <button className="btn" type="submit">
-            Start painting
+            Continue
           </button>
+          <Link className="btn ghost lobby__back" to="/">
+            ← Back
+          </Link>
         </form>
       ) : null}
 
