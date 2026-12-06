@@ -78,15 +78,15 @@ html {
 body {
   /*
    * Raw paper field — irregular density, not a uniform noise blanket:
-   * blotches + coarse/fine grain at mismatched sizes & offsets + fiber streaks.
+   * soft blotches + coarse/medium/fine grain at mismatched sizes & offsets.
+   * scroll (not fixed) avoids hard blend-mode banding on mobile screenshots.
    */
   background:
-    radial-gradient(ellipse 55% 40% at 92% 6%, color-mix(in srgb, var(--washi-2) 22%, transparent), transparent 52%),
-    radial-gradient(ellipse 40% 30% at 8% 88%, color-mix(in srgb, var(--washi) 16%, transparent), transparent 55%),
-    radial-gradient(ellipse 28% 22% at 22% 30%, color-mix(in srgb, var(--ink) 10%, transparent), transparent 70%),
-    radial-gradient(ellipse 34% 18% at 70% 48%, color-mix(in srgb, #fff 14%, transparent), transparent 68%),
-    radial-gradient(ellipse 20% 28% at 48% 78%, color-mix(in srgb, var(--ink) 8%, transparent), transparent 72%),
-    var(--paper-grain-coarse),
+    radial-gradient(ellipse 55% 40% at 92% 6%, color-mix(in srgb, var(--washi-2) 18%, transparent), transparent 55%),
+    radial-gradient(ellipse 40% 30% at 8% 88%, color-mix(in srgb, var(--washi) 14%, transparent), transparent 55%),
+    radial-gradient(ellipse 32% 24% at 20% 28%, color-mix(in srgb, var(--ink) 7%, transparent), transparent 72%),
+    radial-gradient(ellipse 38% 20% at 72% 52%, color-mix(in srgb, #fff 12%, transparent), transparent 70%),
+    radial-gradient(ellipse 22% 30% at 48% 80%, color-mix(in srgb, var(--ink) 5%, transparent), transparent 74%),
     var(--paper-grain-coarse),
     var(--paper-grain),
     var(--paper-grain-fine),
@@ -97,10 +97,9 @@ body {
     auto,
     auto,
     auto,
-    310px 270px,
-    240px 320px,
-    170px 190px,
-    95px 110px,
+    340px 290px,
+    175px 200px,
+    100px 115px,
     auto;
   background-position:
     0 0,
@@ -108,22 +107,20 @@ body {
     0 0,
     0 0,
     0 0,
-    0 0,
-    90px 48px,
-    24px 70px,
-    -30px 40px,
+    -40px 30px,
+    28px -20px,
+    -18px 55px,
     0 0;
-  background-attachment: fixed;
+  background-attachment: scroll;
   background-blend-mode:
     multiply,
     normal,
-    multiply,
     soft-light,
-    multiply,
     soft-light,
-    overlay,
+    soft-light,
     soft-light,
     overlay,
+    soft-light,
     normal;
 }
 
