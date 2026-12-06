@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 48" preserveAspectRatio="none">
+  <defs>
+    <!-- Same seed/scale as torn-invite-rip-top so the deckle mates -->
+    <filter id="tear" x="-8%" y="-45%" width="116%" height="190%">
+      <feTurbulence type="turbulence" baseFrequency="0.052 0.14" numOctaves="4" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <!--
+    Opaque above the rip. Uneven bite depths + spacing (not a repeating zigzag).
+    Shared path with torn-invite-rip-top.
+  -->
+  <path fill="#fff" filter="url(#tear)" d="
+    M0,0 L420,0
+    L420,14
+    L405,29 L391,8 L374,33 L358,11 L341,27 L322,6 L301,34 L283,12 L264,30 L247,9 L228,35 L209,14 L188,28 L169,5 L148,32 L129,10 L111,26 L92,7 L73,31 L54,13 L35,24 L18,6 L6,28 L0,16
+    Z"/>
+</svg>
