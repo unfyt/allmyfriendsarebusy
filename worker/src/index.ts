@@ -6,13 +6,26 @@
 export interface Env {
   DB: D1Database
   CORS_ORIGIN?: string
-  /** Optional kill switch — when "1" / "true", SMS stub refuses sends. */
+  /** Absolute SPA origin+base for invite deep links (no trailing slash). */
+  PUBLIC_APP_BASE?: string
+  /** Optional kill switch — when "1" / "true", SMS refuses sends. */
   SMS_KILL_SWITCH?: string
+  /** Twilio secrets via `wrangler secret put` — never log values. */
+  TWILIO_ACCOUNT_SID?: string
+  TWILIO_AUTH_TOKEN?: string
+  TWILIO_FROM_NUMBER?: string
 }
 
 type SlotMinutes = 15 | 30
 type AvailabilityMode = 'hours' | 'days'
 type SmsKind = 'invite' | 'nudge' | 'locked'
+type SmsStatus = 'sent' | 'skipped' | 'error'
+
+interface SmsSendResult {
+  status: SmsStatus
+  reason?: string
+  smsCount: number
+}
 
 interface CreateBody {
   title: string
@@ -40,6 +53,8 @@ interface CreateInviteBody {
   displayName: string
   phone: string
   consent: boolean
+  /** Organizer display name for SMS copy (optional). */
+  organizerName?: string
 }
 
 interface ClaimInviteBody {
@@ -50,6 +65,9 @@ const ALPHABET = '23456789abcdefghijkmnopqrstuvwxyz'
 const SHORT_CODE_LEN = 6
 /** Max SMS per phone+event across invite / nudge / locked. */
 const SMS_PER_PHONE_EVENT_CAP = 3
+/** Account-wide daily SMS cap (UTC day). */
+const SMS_DAILY_CAP = 100
+const DEFAULT_PUBLIC_APP_BASE = 'https://unfyt.github.io/allmyfriendsarebusy'
 
 function json(data: unknown, status = 200, cors = '*'): Response {
   return new Response(JSON.stringify(data), {
@@ -185,6 +203,27 @@ async function loadSnapshot(db: D1Database, eventId: string) {
   }
 }
 
+function publicAppBase(env: Env): string {
+  const raw = (env.PUBLIC_APP_BASE || DEFAULT_PUBLIC_APP_BASE).trim()
+  return raw.replace(/\/+$/, '')
+}
+
+function inviteJoinUrl(env: Env, token: string): string {
+  return `${publicAppBase(env)}/i/${encodeURIComponent(token)}`
+}
+
+function twilioConfigured(env: Env): boolean {
+  return Boolean(
+    env.TWILIO_ACCOUNT_SID?.trim() &&
+      env.TWILIO_AUTH_TOKEN?.trim() &&
+      env.TWILIO_FROM_NUMBER?.trim(),
+  )
+}
+
+function utcDayStartIso(now = new Date()): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString()
+}
+
 async function countSmsForPhoneEvent(db: D1Database, phoneE164: string, eventId: string): Promise<number> {
   const row = await db
     .prepare('SELECT COUNT(*) as n FROM sms_send_log WHERE phone_e164 = ? AND event_id = ?')
@@ -193,45 +232,225 @@ async function countSmsForPhoneEvent(db: D1Database, phoneE164: string, eventId:
   return Number(row?.n ?? 0)
 }
 
+async function countSmsToday(db: D1Database): Promise<number> {
+  const row = await db
+    .prepare('SELECT COUNT(*) as n FROM sms_send_log WHERE created_at >= ?')
+    .bind(utcDayStartIso())
+    .first<{ n: number }>()
+  return Number(row?.n ?? 0)
+}
+
+async function hasSmsKind(
+  db: D1Database,
+  phoneE164: string,
+  eventId: string,
+  kind: SmsKind,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      'SELECT id FROM sms_send_log WHERE phone_e164 = ? AND event_id = ? AND kind = ? LIMIT 1',
+    )
+    .bind(phoneE164, eventId, kind)
+    .first<{ id: string }>()
+  return Boolean(row)
+}
+
+async function isOptedOut(db: D1Database, phoneE164: string): Promise<boolean> {
+  try {
+    const row = await db
+      .prepare('SELECT phone_e164 FROM sms_opt_outs WHERE phone_e164 = ? LIMIT 1')
+      .bind(phoneE164)
+      .first<{ phone_e164: string }>()
+    return Boolean(row)
+  } catch {
+    // Table may be missing until migration 003 — treat as not opted out.
+    return false
+  }
+}
+
+function basicAuthHeader(user: string, pass: string): string {
+  const bytes = new TextEncoder().encode(`${user}:${pass}`)
+  let binary = ''
+  for (const b of bytes) binary += String.fromCharCode(b)
+  return `Basic ${btoa(binary)}`
+}
+
 /**
- * SMS send hook point — Twilio is NOT wired yet.
+ * Twilio SMS send with hard caps.
  *
- * Future call sites:
+ * Call sites:
  * 1. After invite create (kind: "invite")
  * 2. Cron nudge when hang start approaches and invitee has no availability (kind: "nudge")
  * 3. After lock finalize (kind: "locked")
  *
- * Hard caps before any real send: ≤3 per phone+event, STOP/opt-out, kill switch, ≤100/day.
+ * Caps before any send: kill switch, missing secrets, STOP/opt-out, ≤3 per phone+event,
+ * one-of-each kind, ≤100/day. Invite create still succeeds when SMS is skipped/errored.
+ * Never log secret values.
  */
-async function stubSendSms(
+async function sendSms(
   env: Env,
   args: {
     eventId: string
     phoneE164: string
     kind: SmsKind
+    body: string
     inviteId?: string
-    bodyPreview?: string
   },
-): Promise<{ queued: false; reason: string; smsCount: number }> {
-  if (env.SMS_KILL_SWITCH === '1' || env.SMS_KILL_SWITCH === 'true') {
-    const smsCount = await countSmsForPhoneEvent(env.DB, args.phoneE164, args.eventId)
-    return { queued: false, reason: 'kill_switch', smsCount }
-  }
-
+): Promise<SmsSendResult> {
   const smsCount = await countSmsForPhoneEvent(env.DB, args.phoneE164, args.eventId)
-  if (smsCount >= SMS_PER_PHONE_EVENT_CAP) {
-    return { queued: false, reason: 'phone_event_cap', smsCount }
+
+  if (env.SMS_KILL_SWITCH === '1' || env.SMS_KILL_SWITCH === 'true') {
+    return { status: 'skipped', reason: 'kill_switch', smsCount }
   }
 
-  // Intentionally do not insert into sms_send_log until a real provider send succeeds.
-  // Hook: replace this return with Twilio REST + log row on success.
-  void args.bodyPreview
-  void args.inviteId
-  void args.kind
-  return { queued: false, reason: 'stubbed_no_twilio', smsCount }
+  if (!twilioConfigured(env)) {
+    return { status: 'skipped', reason: 'missing_twilio_config', smsCount }
+  }
+
+  if (await isOptedOut(env.DB, args.phoneE164)) {
+    return { status: 'skipped', reason: 'opted_out', smsCount }
+  }
+
+  if (smsCount >= SMS_PER_PHONE_EVENT_CAP) {
+    return { status: 'skipped', reason: 'phone_event_cap', smsCount }
+  }
+
+  if (await hasSmsKind(env.DB, args.phoneE164, args.eventId, args.kind)) {
+    return { status: 'skipped', reason: 'kind_already_sent', smsCount }
+  }
+
+  const dailyCount = await countSmsToday(env.DB)
+  if (dailyCount >= SMS_DAILY_CAP) {
+    return { status: 'skipped', reason: 'daily_cap', smsCount }
+  }
+
+  const accountSid = env.TWILIO_ACCOUNT_SID!.trim()
+  const authToken = env.TWILIO_AUTH_TOKEN!.trim()
+  const fromNumber = env.TWILIO_FROM_NUMBER!.trim()
+  const endpoint = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`
+  const form = new URLSearchParams({
+    To: args.phoneE164,
+    From: fromNumber,
+    Body: args.body.slice(0, 1500),
+  })
+
+  let twilioStatus = 0
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: basicAuthHeader(accountSid, authToken),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: form.toString(),
+    })
+    twilioStatus = res.status
+    if (!res.ok) {
+      // Consume body without logging credentials or full payload.
+      try {
+        await res.text()
+      } catch {
+        /* ignore */
+      }
+      return { status: 'error', reason: `twilio_http_${twilioStatus}`, smsCount }
+    }
+  } catch {
+    return { status: 'error', reason: 'twilio_network', smsCount }
+  }
+
+  const logId = makeId(10)
+  const createdAt = new Date().toISOString()
+  await env.DB.prepare(
+    `INSERT INTO sms_send_log (id, event_id, phone_e164, kind, invite_id, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(logId, args.eventId, args.phoneE164, args.kind, args.inviteId ?? null, createdAt)
+    .run()
+
+  return { status: 'sent', smsCount: smsCount + 1 }
+}
+
+function inviteSmsBody(args: {
+  inviteeName: string
+  organizerName: string
+  eventTitle: string
+  joinUrl: string
+}): string {
+  return `hey ${args.inviteeName} — ${args.organizerName} invited you to let us know when ur available for ${args.eventTitle}! ${args.joinUrl}\nReply STOP to opt out.`
+}
+
+function nudgeSmsBody(args: { inviteeName: string; eventTitle: string; joinUrl: string }): string {
+  return `hey ${args.inviteeName} — still need your availability for ${args.eventTitle}. ${args.joinUrl}\nReply STOP to opt out.`
+}
+
+function lockedSmsBody(args: { inviteeName: string; eventTitle: string; joinUrl: string }): string {
+  return `hey ${args.inviteeName} — a time is locked for ${args.eventTitle}. Details: ${args.joinUrl}\nReply STOP to opt out.`
+}
+
+/** Helper for future cron: send one nudge when hang approaches and invitee has no paint. */
+async function sendNudgeForInvite(
+  env: Env,
+  args: {
+    eventId: string
+    inviteId: string
+    phoneE164: string
+    inviteeName: string
+    eventTitle: string
+    token: string
+  },
+): Promise<SmsSendResult> {
+  return sendSms(env, {
+    eventId: args.eventId,
+    phoneE164: args.phoneE164,
+    kind: 'nudge',
+    inviteId: args.inviteId,
+    body: nudgeSmsBody({
+      inviteeName: args.inviteeName,
+      eventTitle: args.eventTitle,
+      joinUrl: inviteJoinUrl(env, args.token),
+    }),
+  })
+}
+
+async function sendLockedSmsForEvent(env: Env, eventId: string, eventTitle: string): Promise<void> {
+  const rows = await env.DB.prepare(
+    `SELECT id, token, display_name as displayName, phone_e164 as phoneE164
+     FROM invites WHERE event_id = ?`,
+  )
+    .bind(eventId)
+    .all<{ id: string; token: string; displayName: string; phoneE164: string }>()
+
+  for (const inv of rows.results ?? []) {
+    await sendSms(env, {
+      eventId,
+      phoneE164: inv.phoneE164,
+      kind: 'locked',
+      inviteId: inv.id,
+      body: lockedSmsBody({
+        inviteeName: inv.displayName,
+        eventTitle,
+        joinUrl: inviteJoinUrl(env, inv.token),
+      }),
+    })
+  }
+}
+
+function isStopKeyword(body: string): boolean {
+  const word = body.trim().toUpperCase().split(/\s+/)[0] ?? ''
+  return word === 'STOP' || word === 'STOPALL' || word === 'UNSUBSCRIBE' || word === 'CANCEL' || word === 'END' || word === 'QUIT'
 }
 
 export default {
+  /**
+   * Nudge cron stub — exact multi-day timing still open (workshop).
+   * Helpers (`sendNudgeForInvite`) are ready; enable triggers.crons when timing is decided.
+   */
+  async scheduled(_controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
+    // Keep the helper live for the future cron path without sending yet.
+    void env
+    void sendNudgeForInvite
+  },
+
   async fetch(req: Request, env: Env): Promise<Response> {
     const cors = corsOrigin(env, req)
     if (req.method === 'OPTIONS') {
@@ -249,6 +468,45 @@ export default {
     const path = url.pathname
 
     try {
+      // Twilio inbound SMS webhook (STOP/opt-out). Configure Messaging webhook → this path.
+      if (req.method === 'POST' && path === '/api/twilio/sms') {
+        const contentType = req.headers.get('content-type') || ''
+        let from = ''
+        let bodyText = ''
+        if (contentType.includes('application/x-www-form-urlencoded')) {
+          const form = await req.formData()
+          from = String(form.get('From') ?? '')
+          bodyText = String(form.get('Body') ?? '')
+        } else {
+          // Accept JSON for local smoke tests.
+          try {
+            const jsonBody = (await req.json()) as { From?: string; Body?: string }
+            from = String(jsonBody.From ?? '')
+            bodyText = String(jsonBody.Body ?? '')
+          } catch {
+            from = ''
+            bodyText = ''
+          }
+        }
+        const phoneE164 = normalizePhoneE164(from)
+        if (phoneE164 && isStopKeyword(bodyText)) {
+          try {
+            await env.DB.prepare(
+              `INSERT OR IGNORE INTO sms_opt_outs (phone_e164, created_at) VALUES (?, ?)`,
+            )
+              .bind(phoneE164, new Date().toISOString())
+              .run()
+          } catch {
+            // Migration 003 may not be applied yet.
+          }
+        }
+        // Empty TwiML — no auto-reply for MVP.
+        return new Response('<?xml version="1.0" encoding="UTF-8"?><Response></Response>', {
+          status: 200,
+          headers: { 'content-type': 'text/xml; charset=utf-8' },
+        })
+      }
+
       if (req.method === 'POST' && path === '/api/events') {
         const body = (await req.json()) as CreateBody
         if (!body.title?.trim() || !body.dates?.length || !body.timezone) {
@@ -324,13 +582,20 @@ export default {
           .bind(id, eventId, token, displayName, phoneE164, createdAt)
           .run()
 
-        // Hook point: real Twilio send goes here later. Phone stays off the wire response.
-        const sms = await stubSendSms(env, {
+        const organizerName = normalizeName(body.organizerName ?? '') || 'a friend'
+        const joinUrl = inviteJoinUrl(env, token)
+        // Phone stays off the wire response. SMS skip/error must not fail invite create.
+        const sms = await sendSms(env, {
           eventId,
           phoneE164,
           kind: 'invite',
           inviteId: id,
-          bodyPreview: `hey ${displayName} — invited you to let us know when ur available for ${eventExists.title}!`,
+          body: inviteSmsBody({
+            inviteeName: displayName,
+            organizerName,
+            eventTitle: String(eventExists.title),
+            joinUrl,
+          }),
         })
 
         return json(
@@ -339,6 +604,7 @@ export default {
             displayName,
             eventId,
             status: 'created',
+            joinUrl,
             sms,
           },
           201,
@@ -491,13 +757,23 @@ export default {
       if (req.method === 'POST' && lockMatch) {
         const eventId = decodeURIComponent(lockMatch[1]!)
         const body = (await req.json()) as LockBody
-        const existing = await env.DB.prepare('SELECT id FROM events WHERE id = ?').bind(eventId).first()
+        const existing = await env.DB.prepare('SELECT id, title FROM events WHERE id = ?')
+          .bind(eventId)
+          .first<{ id: string; title: string }>()
         if (!existing) return json({ error: 'Not found' }, 404, cors)
         await env.DB.prepare(
           'UPDATE events SET locked_slot_index = ?, locked_at = ? WHERE id = ?',
         )
           .bind(body.slotIndex, new Date().toISOString(), eventId)
           .run()
+
+        // Locked finalize SMS — best-effort; never fail the lock response.
+        try {
+          await sendLockedSmsForEvent(env, eventId, String(existing.title))
+        } catch {
+          /* ignore SMS failures on lock */
+        }
+
         return json(await loadSnapshot(env.DB, eventId), 200, cors)
       }
 

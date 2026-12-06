@@ -88,13 +88,21 @@ Schema: `worker/schema.sql` (`availability_mode`, `short_code`, `invites`, `sms_
 
 SPA routes: `/e/:id` (hang), `/i/:token` (invite join lobby). GitHub Pages deep links use the existing `404.html` = `index.html` SPA fallback (covers `/i/…` too).
 
-### Invites + SMS stub
+### Invites + Twilio SMS
 
-Organizer **Invite a friend** creates a D1 `invites` row (token bound to hang + normalized name + E.164). The UI copies `/i/{token}` — SMS is **stubbed**.
+Organizer **Invite a friend** creates a D1 `invites` row (token bound to hang + normalized name + E.164) and attempts an invite SMS.
 
-**Twilio hook point:** Worker `stubSendSms()` in `worker/src/index.ts` (called after invite create). Replace the stub with a real provider send, then insert `sms_send_log` on success. Caps scaffolded: ≤3 SMS per `phone+event` via `sms_send_log`; optional `SMS_KILL_SWITCH` env var. Nudge / locked kinds are reserved for later cron.
+**Send path:** Worker `sendSms()` in `worker/src/index.ts` — Twilio REST after invite create; locked SMS after finalize; nudge helper ready for cron. Caps: ≤3 SMS per `phone+event`, ≤100/day account-wide (`sms_send_log`), STOP via `POST /api/twilio/sms` → `sms_opt_outs`, optional `SMS_KILL_SWITCH`. Missing Twilio secrets → invite still succeeds with `sms.status: "skipped"`.
 
-Local mock store mirrors create/resolve without a Worker.
+**Secrets** (never commit; set with `wrangler secret put` in Try Live / CF dashboard):
+
+- `TWILIO_ACCOUNT_SID`
+- `TWILIO_AUTH_TOKEN`
+- `TWILIO_FROM_NUMBER` (E.164)
+
+`PUBLIC_APP_BASE` (wrangler `[vars]`) builds the `/i/{token}` deep link in SMS copy.
+
+Local mock store mirrors create/resolve without Twilio.
 
 ### D1 migration (join codes)
 
@@ -117,6 +125,14 @@ cd worker && npm run db:migrate-invites
 
 (`migrations/002_invites.sql` — `invites` + `sms_send_log`.) Then redeploy the Worker (`cd worker && npm run deploy`).
 
+### D1 migration (SMS opt-outs)
+
+```bash
+cd worker && npm run db:migrate-sms-opt-outs
+```
+
+(`migrations/003_sms_opt_outs.sql`.) Point Twilio Messaging webhook to `POST /api/twilio/sms` for STOP.
+
 ## Product loop
 
 1. **Create** — title, Hours/Days mode, date range, (hours: daily window), timezone  
@@ -129,4 +145,4 @@ cd worker && npm run db:migrate-invites
 
 ## Out of scope (v1)
 
-Calendar OAuth, accounts, live Twilio SMS (invite base + stub only), WebSockets, Partiful-style RSVP.
+Calendar OAuth, accounts, nudge cron timing, WebSockets, Partiful-style RSVP.

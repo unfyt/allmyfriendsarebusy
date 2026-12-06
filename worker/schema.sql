@@ -68,5 +68,13 @@ CREATE INDEX IF NOT EXISTS idx_invites_phone_event ON invites(phone_e164, event_
 CREATE INDEX IF NOT EXISTS idx_sms_phone_event ON sms_send_log(phone_e164, event_id);
 CREATE INDEX IF NOT EXISTS idx_sms_created ON sms_send_log(created_at);
 
+-- STOP / opt-out numbers (Twilio inbound webhook).
+CREATE TABLE IF NOT EXISTS sms_opt_outs (
+  phone_e164 TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL
+);
+
 -- Existing D1 databases created before invites:
 -- See migrations/002_invites.sql
+-- Existing D1 databases created before STOP handling:
+-- See migrations/003_sms_opt_outs.sql

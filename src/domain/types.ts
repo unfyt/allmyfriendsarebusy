@@ -89,6 +89,16 @@ export interface CreateInviteInput {
   displayName: string
   phone: string
   consent: boolean
+  /** Organizer name for SMS copy (optional). */
+  organizerName?: string
+}
+
+export type SmsSendStatus = 'sent' | 'skipped' | 'error'
+
+export interface SmsSendResult {
+  status: SmsSendStatus
+  reason?: string
+  smsCount: number
 }
 
 /** Create-invite response — phone omitted on purpose. */
@@ -97,7 +107,8 @@ export interface CreateInviteResult {
   displayName: string
   eventId: string
   status: string
-  sms?: { queued: false; reason: string; smsCount: number }
+  joinUrl?: string
+  sms?: SmsSendResult
 }
 
 /** Resolve-invite payload — hang + suggested name; never includes phone. */
