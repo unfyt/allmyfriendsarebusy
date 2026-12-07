@@ -710,9 +710,9 @@ export function EventPage() {
                   ? formatSlotRangeLabel(event, lockWindow.start, lockWindow.end)
                   : days
                     ? 'Pick a best-day chip or a heatmap day.'
-                    : 'Pick a best-time chip or a heatmap cell.'}{' '}
-                Don&apos;t lock until everyone has submitted.
+                    : 'Pick a best-time chip or a heatmap cell.'}
               </p>
+              <p className="muted">Don&apos;t lock until everyone has submitted.</p>
               <div className="row">
                 <div className="scrap-lift">
                   <button
