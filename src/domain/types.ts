@@ -84,6 +84,10 @@ export interface LockEventInput {
   slotIndex: number
 }
 
+export interface UnlockEventInput {
+  eventId: string
+}
+
 export interface CreateInviteInput {
   eventId: string
   displayName: string

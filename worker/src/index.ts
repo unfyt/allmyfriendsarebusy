@@ -777,6 +777,22 @@ export default {
         return json(await loadSnapshot(env.DB, eventId), 200, cors)
       }
 
+      // Unlock clears the scheduled slot. Does NOT send SMS (and must never re-send locked texts).
+      const unlockMatch = path.match(/^\/api\/events\/([^/]+)\/unlock$/)
+      if (req.method === 'POST' && unlockMatch) {
+        const eventId = decodeURIComponent(unlockMatch[1]!)
+        const existing = await env.DB.prepare('SELECT id FROM events WHERE id = ?')
+          .bind(eventId)
+          .first<{ id: string }>()
+        if (!existing) return json({ error: 'Not found' }, 404, cors)
+        await env.DB.prepare(
+          'UPDATE events SET locked_slot_index = NULL, locked_at = NULL WHERE id = ?',
+        )
+          .bind(eventId)
+          .run()
+        return json(await loadSnapshot(env.DB, eventId), 200, cors)
+      }
+
       return json({ error: 'Not found' }, 404, cors)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Server error'
