@@ -69,7 +69,9 @@ export function EventPage() {
   const [inviteSms, setInviteSms] = useState<SmsSendResult | null>(null)
   const [inviteLinkCopied, setInviteLinkCopied] = useState(false)
   const [lockConfirmOpen, setLockConfirmOpen] = useState(false)
+  const [unlockConfirmOpen, setUnlockConfirmOpen] = useState(false)
   const [lockBusy, setLockBusy] = useState(false)
+  const [unlockBusy, setUnlockBusy] = useState(false)
   const saveTimer = useRef<number | null>(null)
   const linkCopiedTimer = useRef<number | null>(null)
   const announceCopiedTimer = useRef<number | null>(null)
@@ -404,6 +406,31 @@ export function EventPage() {
     }
   }
 
+  function openUnlockConfirm() {
+    setError('')
+    setUnlockConfirmOpen(true)
+  }
+
+  function closeUnlockConfirm() {
+    if (unlockBusy) return
+    setUnlockConfirmOpen(false)
+  }
+
+  async function confirmUnlock() {
+    if (!snap) return
+    setUnlockBusy(true)
+    try {
+      const updated = await store.unlockEvent({ eventId })
+      setSnap(updated)
+      setUnlockConfirmOpen(false)
+      // Keep lockWindow as the pending pick so re-lock is one tap away.
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unlock failed')
+    } finally {
+      setUnlockBusy(false)
+    }
+  }
+
   useEffect(() => {
     if (!lockConfirmOpen) return
     function onKey(e: KeyboardEvent) {
@@ -412,6 +439,15 @@ export function EventPage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [lockConfirmOpen, lockBusy])
+
+  useEffect(() => {
+    if (!unlockConfirmOpen) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !unlockBusy) setUnlockConfirmOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [unlockConfirmOpen, unlockBusy])
 
   if (phase === 'loading') {
     return (
@@ -674,7 +710,8 @@ export function EventPage() {
                   ? formatSlotRangeLabel(event, lockWindow.start, lockWindow.end)
                   : days
                     ? 'Pick a best-day chip or a heatmap day.'
-                    : 'Pick a best-time chip or a heatmap cell.'}
+                    : 'Pick a best-time chip or a heatmap cell.'}{' '}
+                Don&apos;t lock until everyone has submitted.
               </p>
               <div className="row">
                 <div className="scrap-lift">
@@ -706,31 +743,38 @@ export function EventPage() {
             </div>
           ) : lockWindow ? (
             <div className="sheet stack">
-              <div className="scrap-lift">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    const ics = buildIcs(event, lockWindow.start, lockWindow.end)
-                    downloadIcs(`${event.title.replace(/\s+/g, '-').toLowerCase()}.ics`, ics)
-                  }}
-                >
-                  Download .ics
-                </button>
+              <h3>Locked in</h3>
+              <p className="muted">{formatSlotRangeLabel(event, lockWindow.start, lockWindow.end)}</p>
+              <div className="row">
+                <div className="scrap-lift">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      const ics = buildIcs(event, lockWindow.start, lockWindow.end)
+                      downloadIcs(`${event.title.replace(/\s+/g, '-').toLowerCase()}.ics`, ics)
+                    }}
+                  >
+                    Download .ics
+                  </button>
+                </div>
+                <div className="scrap-lift scrap-lift--soft">
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    onClick={() => {
+                      const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
+                      void navigator.clipboard.writeText(text)
+                      flashAnnounceCopied()
+                    }}
+                  >
+                    {announceCopied ? 'Copied' : 'Copy announcement'}
+                  </button>
+                </div>
               </div>
-              <div className="scrap-lift scrap-lift--soft">
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => {
-                    const text = announcementText(event, lockWindow.start, lockWindow.end, respondents)
-                    void navigator.clipboard.writeText(text)
-                    flashAnnounceCopied()
-                  }}
-                >
-                  {announceCopied ? 'Copied' : 'Copy announcement'}
-                </button>
-              </div>
+              <button type="button" className="btn ghost" onClick={openUnlockConfirm}>
+                Unlock
+              </button>
             </div>
           ) : null}
         </>
@@ -850,8 +894,9 @@ export function EventPage() {
                   </h2>
                   {pendingLockLabel ? <p className="lock-confirm__when">{pendingLockLabel}</p> : null}
                   <p id="lock-confirm-body" className="muted lock-confirm__body">
-                    Locking is hard to undo for now — there&apos;s no unlock yet. Friends may get a
-                    locked text, and you can grab a .ics after.
+                    Locking is when you&apos;re actually meeting — don&apos;t do it until everyone has
+                    submitted availability. Friends may get a locked text; you can unlock later if
+                    plans shift.
                   </p>
                   <div className="row lock-confirm__actions">
                     <div className="scrap-lift scrap-lift--soft">
@@ -876,6 +921,67 @@ export function EventPage() {
                         }}
                       >
                         {lockBusy ? 'Locking…' : 'Yes, lock it'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {unlockConfirmOpen && phase === 'paint' && locked
+        ? createPortal(
+            <div
+              className="lock-confirm-backdrop"
+              role="presentation"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) closeUnlockConfirm()
+              }}
+            >
+              <div
+                className="scrap-lift lock-confirm"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="unlock-confirm-title"
+                aria-describedby="unlock-confirm-body"
+              >
+                <div className="sheet stack lock-confirm__sheet">
+                  <h2 id="unlock-confirm-title" className="lock-confirm__title">
+                    Unlock this hang?
+                    <span className="lock-confirm__mark" aria-hidden="true">
+                      ♥
+                    </span>
+                  </h2>
+                  {lockWindow ? (
+                    <p className="lock-confirm__when">
+                      {formatSlotRangeLabel(event, lockWindow.start, lockWindow.end)}
+                    </p>
+                  ) : null}
+                  <p id="unlock-confirm-body" className="muted lock-confirm__body">
+                    Painting and best windows come back. No new texts go out.
+                  </p>
+                  <div className="row lock-confirm__actions">
+                    <div className="scrap-lift scrap-lift--soft">
+                      <button
+                        type="button"
+                        className="btn secondary"
+                        disabled={unlockBusy}
+                        onClick={closeUnlockConfirm}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    <div className="scrap-lift">
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={unlockBusy}
+                        autoFocus
+                        onClick={() => void confirmUnlock()}
+                      >
+                        {unlockBusy ? 'Unlocking…' : 'Yes, unlock'}
                       </button>
                     </div>
                   </div>

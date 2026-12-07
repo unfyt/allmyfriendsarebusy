@@ -6,6 +6,7 @@ import type {
   EventSnapshot,
   InviteResolve,
   LockEventInput,
+  UnlockEventInput,
   UpsertAvailabilityInput,
 } from '../domain/types'
 import type { EventStore } from './store'
@@ -69,6 +70,13 @@ export class HttpEventStore implements EventStore {
     return this.req(`/api/events/${encodeURIComponent(input.eventId)}/lock`, {
       method: 'POST',
       body: JSON.stringify(input),
+    })
+  }
+
+  unlockEvent(input: UnlockEventInput): Promise<EventSnapshot> {
+    return this.req(`/api/events/${encodeURIComponent(input.eventId)}/unlock`, {
+      method: 'POST',
+      body: JSON.stringify({}),
     })
   }
 

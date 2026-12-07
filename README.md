@@ -78,7 +78,8 @@ API surface:
 - `GET /api/events/:id` — snapshot by long id (poll ~5–10s while tab visible)
 - `GET /api/events/code/:code` — snapshot by 6-char join code
 - `PUT /api/events/:id/availability` — upsert paint bitset
-- `POST /api/events/:id/lock` — finalize slot / day
+- `POST /api/events/:id/lock` — finalize slot / day (may send locked SMS once per phone)
+- `POST /api/events/:id/unlock` — clear lock so the hang is editable again (no SMS)
 - `POST /api/events/:id/invites` — create invite (name + E.164 phone + consent); returns `token` (no phone)
 - `GET /api/invites/:token` — resolve invite → hang + suggested display name (phone never returned)
 

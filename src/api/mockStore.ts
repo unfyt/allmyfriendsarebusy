@@ -12,6 +12,7 @@ import type {
   InviteResolve,
   LockEventInput,
   Respondent,
+  UnlockEventInput,
   UpsertAvailabilityInput,
 } from '../domain/types'
 import type { EventStore } from './store'
@@ -195,6 +196,16 @@ export class MockEventStore implements EventStore {
     if (!event) throw new Error('Event not found')
     event.lockedSlotIndex = input.slotIndex
     event.lockedAt = new Date().toISOString()
+    save(db)
+    return snapshot(db, input.eventId)!
+  }
+
+  async unlockEvent(input: UnlockEventInput): Promise<EventSnapshot> {
+    const db = load()
+    const event = db.events[input.eventId]
+    if (!event) throw new Error('Event not found')
+    event.lockedSlotIndex = null
+    event.lockedAt = null
     save(db)
     return snapshot(db, input.eventId)!
   }
