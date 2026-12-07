@@ -230,6 +230,8 @@ textarea {
   max-width: 100%;
   margin: 0 auto;
   min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   /*
    * Content clears notch / home indicator. Body paper + edge masks paint the
    * env(safe-area-inset-*) bands; this padding keeps interactive scrap clear.
@@ -247,6 +249,62 @@ textarea {
   padding-left: calc(1.25rem + env(safe-area-inset-left, 0px));
   position: relative;
   overflow-x: clip;
+}
+
+.app-shell__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Quiet scrapbook credit — sits under page content, never competes with brand */
+.site-footer {
+  flex: 0 0 auto;
+  margin-top: 2.25rem;
+  padding-top: 0.35rem;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.site-footer__note {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-family: var(--font-hand);
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--ink-soft) 78%, var(--paper));
+  transform: rotate(-0.6deg);
+}
+
+.site-footer__heart {
+  display: inline-block;
+  color: color-mix(in srgb, var(--washi) 72%, var(--ink-soft));
+  font-family: var(--font-display);
+  font-size: 0.95em;
+  transform: rotate(8deg) translateY(1px);
+  opacity: 0.85;
+}
+
+.site-footer__link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--ink-soft) 38%, transparent);
+}
+
+.site-footer__link:hover,
+.site-footer__link:focus-visible {
+  color: var(--ink);
+  text-decoration-color: color-mix(in srgb, var(--washi) 55%, transparent);
+}
+
+.site-footer__link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 @supports not (min-height: 100dvh) {

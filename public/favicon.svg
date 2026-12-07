@@ -1,6 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#1F6F78"/>
-  <path d="M14 40c6-14 12-20 18-20s12 6 18 20" stroke="#E6F2F0" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="24" cy="28" r="3" fill="#E6F2F0"/>
-  <circle cx="40" cy="28" r="3" fill="#E6F2F0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="allmyfriendsarebusy">
+  <!-- Brand heart — coral scrap frame + washi ♥ (matches .brand__heart) -->
+  <rect width="64" height="64" rx="14" fill="#e8927e"/>
+  <rect x="5.5" y="5.5" width="53" height="53" rx="11" fill="#f6f1eb"/>
+  <g transform="translate(32 33.5) rotate(10)">
+    <path
+      fill="#d25542"
+      d="M0 -12.5
+         C -7.5 -24, -22 -17, -22 -3.5
+         C -22 7.5, -9 17, 0 24.5
+         C 9 17, 22 7.5, 22 -3.5
+         C 22 -17, 7.5 -24, 0 -12.5 Z"
+    />
+  </g>
 </svg>
